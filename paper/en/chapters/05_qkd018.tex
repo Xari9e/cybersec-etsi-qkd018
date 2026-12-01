@@ -28,6 +28,34 @@ they propose; the actual realisation is left to the controllers, through
 the mechanisms of 015. It is the same split of roles as between MDSC and
 PNC in ACTN (§\ref{sec:actn}).
 
+\paragraph{Who decides the paths.}
+Inside a domain, node-to-node paths remain the controller's job. The
+orchestrator influences them only indirectly, and only for the service
+links it requests itself: it can set constraints (nodes and interfaces to
+include or exclude, \texttt{path\_constraints}), ask for a given bandwidth
+and choose one of the candidate paths computed by the controller
+(\texttt{candidate\_paths}, then \texttt{deploy\_path})~\cite[§5.4]{qkd018}.
+It does not build paths hop by hop and does not touch the links that the
+controller manages autonomously, such as the virtual links created with
+015. Between different domains, instead, it decides on its own: it chooses
+the sequence of domains and the border nodes, then asks each controller
+for its own segment.
+
+There are three reasons why the final say on the choice belongs to the
+orchestrator. The end-to-end path is a single one: the segment in domain A
+must end on the right border node and with a bandwidth compatible with
+that of domain B, and neither controller sees the other. There are also
+criteria the controller does not know: customer requirements, the trust
+placed in the nodes, the load of other services, the constraints of the
+other network (for instance which OTN node must receive the keys).
+Finally, only the orchestrator can optimise key consumption across all
+domains. The controller is not emptied of its role: it keeps computing and
+configuring, while the orchestrator chooses among its proposals, as the
+MDSC does with the PNCs. This is also why the orchestrator is useful with
+a single QKD domain: that domain still has to be coordinated with the
+network whose traffic is to be encrypted, as in the OTN use case described
+below (§\ref{sec:usecase018}).
+
 \begin{definition}[SDN orchestration]
 \emph{SDN orchestration} is the continuous process by which available
 resources are automatically coordinated, according to optimisation

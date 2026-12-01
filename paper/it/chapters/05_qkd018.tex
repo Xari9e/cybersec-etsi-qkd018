@@ -27,6 +27,32 @@ sceglie tra le alternative che gli propongono; la realizzazione concreta
 resta ai controller, con i meccanismi della 015. È la stessa divisione dei
 ruoli tra MDSC e PNC in ACTN (§\ref{sec:actn}).
 
+\paragraph{Chi decide i cammini.}
+Dentro un dominio i cammini nodo-nodo restano compito del controller.
+L'orchestrator li influenza solo in modo indiretto, e solo per i service
+link che richiede lui: può indicare vincoli (nodi e interfacce da
+includere o escludere, \texttt{path\_constraints}), chiedere una certa
+banda e scegliere uno tra i cammini candidati calcolati dal controller
+(\texttt{candidate\_paths}, poi \texttt{deploy\_path})~\cite[§5.4]{qkd018}.
+Non costruisce cammini hop per hop e non tocca i link che il controller
+gestisce in autonomia, come i link virtuali creati con la 015. Tra domini
+diversi, invece, decide da solo: sceglie la sequenza di domini e i nodi di
+bordo, poi chiede a ciascun controller il proprio segmento.
+
+Che l'ultima parola sulla scelta spetti all'orchestrator ha tre ragioni.
+Il cammino end-to-end è uno solo: il segmento nel dominio A deve terminare
+sul nodo di bordo giusto e con una banda compatibile con quella del
+dominio B, e nessuno dei due controller vede l'altro. Esistono poi criteri
+che il controller non conosce: i requisiti del cliente, il livello di
+fiducia nei nodi, il carico degli altri servizi, i vincoli dell'altra rete
+(per esempio quale nodo OTN deve ricevere le chiavi). Infine solo
+l'orchestrator può ottimizzare il consumo di chiave sull'insieme dei
+domini. Il controller non viene svuotato: continua a calcolare e a
+configurare, mentre l'orchestrator sceglie tra le sue proposte, come
+l'MDSC con i PNC. Per questo l'orchestrator serve anche con un solo
+dominio QKD: va comunque coordinato con la rete il cui traffico va cifrato,
+come nel caso d'uso OTN descritto più avanti (§\ref{sec:usecase018}).
+
 \begin{definition}[Orchestrazione SDN]
 L'\emph{orchestrazione SDN} è il processo continuo con cui le risorse
 disponibili vengono coordinate automaticamente, secondo criteri di
