@@ -468,7 +468,32 @@ defines YANG notifications from node to controller, grouped by object:
 In addition there is a generic structure for events and alarms, designed to
 accommodate new event types without changing the model. Moreover,
 YANG-based protocols allow subscribing to any datum in the datastore, so
-that every change can be reported in real time.
+that every change can be reported in real time (YANG-Push~\cite{rfc8641}).
+
+\paragraph{How notifications work.}
+A YANG \texttt{notification} is not data to be read but a message that the
+server (here the node, towards the controller; in 018 the controller,
+towards the orchestrator) sends on its own initiative when something
+happens. The client subscribes once, with the
+\texttt{create-subscription} operation in NETCONF~\cite{rfc5277} or by
+opening an \emph{event stream} in RESTCONF, delivered as a stream of
+Server-Sent Events~\cite[§6]{rfc8040}; from then on it receives messages in
+\emph{push} mode, each with a timestamp and with content validated against
+the schema defined in the module. Compared with polling there are three
+advantages. The latency is that of the event, not of the polling interval.
+There is no useless traffic, since only changes travel. And the content is
+targeted: the notification already says what happened and to which object;
+for example \texttt{sdqkdn\_link\_overloaded} carries the identifier of the
+link and its \texttt{skr} and \texttt{expected\_consumption} values.
+
+Defining a distinct notification for each kind of event, instead of a
+single generic message, helps the client. It can filter the streams and
+subscribe only to what it cares about, and it can attach a different
+reaction to each kind: an \texttt{\_overloaded} triggers a path
+recomputation, a \texttt{\_new} a topology update, a \texttt{\_down} a
+restoration. Moreover each notification has a precise schema, so the
+client knows in advance which fields it will find. The generic
+\texttt{alarm} and \texttt{event} structures cover unforeseen cases.
 
 % ---------------------------------------------------------------------
 \subsubsection{Workflows}

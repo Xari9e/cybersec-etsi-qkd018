@@ -473,7 +473,33 @@ quindi notifiche YANG dal nodo al controller, divise per oggetto:
 A queste si aggiunge una struttura generica di eventi e allarmi, pensata
 per accogliere nuovi tipi di evento senza cambiare il modello. Inoltre i
 protocolli basati su YANG permettono di sottoscrivere qualunque dato del
-datastore, così che ogni variazione possa essere segnalata in tempo reale.
+datastore (YANG-Push~\cite{rfc8641}), così che ogni variazione possa essere
+segnalata in tempo reale.
+
+\paragraph{Come funzionano le notifiche.}
+Una \texttt{notification} YANG non è un dato da leggere ma un messaggio che
+il server (qui il nodo, verso il controller; nella 018 il controller, verso
+l'orchestrator) invia di propria iniziativa quando accade qualcosa. Il
+client si abbona una sola volta, con l'operazione
+\texttt{create-subscription} in NETCONF~\cite{rfc5277} o aprendo uno
+\emph{event stream} in RESTCONF, consegnato come flusso di Server-Sent
+Events~\cite[§6]{rfc8040}; da quel momento riceve i messaggi in modalità
+\emph{push}, ciascuno con un timestamp e con un contenuto validato dallo
+schema definito nel modulo. Rispetto al polling ci sono tre vantaggi. La
+latenza è quella dell'evento e non dell'intervallo di interrogazione. Non
+c'è traffico inutile, perché viaggiano solo le variazioni. E il contenuto è
+mirato: la notifica dice già che cosa è successo e a quale oggetto, per
+esempio \texttt{sdqkdn\_link\_overloaded} riporta l'identificativo del link
+e i suoi valori di \texttt{skr} ed \texttt{expected\_consumption}.
+
+Definire una notifica distinta per ogni tipo di evento, invece di un unico
+messaggio generico, serve al client. Può filtrare gli stream e abbonarsi
+solo a ciò che gli interessa, e può associare a ogni tipo una reazione
+diversa: un \texttt{\_overloaded} fa ricalcolare un cammino, un
+\texttt{\_new} fa aggiornare la topologia, un \texttt{\_down} avvia il
+ripristino. Inoltre ogni notifica ha uno schema preciso, quindi il client
+sa in anticipo quali campi troverà. Le strutture generiche
+\texttt{alarm} ed \texttt{event} coprono i casi non previsti.
 
 % ---------------------------------------------------------------------
 \subsubsection{I workflow}
