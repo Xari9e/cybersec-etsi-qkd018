@@ -16,6 +16,17 @@ orchestrator $\xrightarrow{\text{QKD 018}}$ controller
 $\xrightarrow{\text{QKD 015}}$ SDN agent / SD-QKD node
 $\xrightarrow{\text{QKD 004/014}}$ SAE.
 \end{center}
+The two specifications therefore work at different levels and should not
+be put on the same footing. GS~QKD~015 governs \emph{one} domain: it is the
+interface between the controller and the SD-QKD nodes, and the controller
+uses it to create and configure links, physical or virtual (key relay).
+GS~QKD~018 sits one level above: it is the interface between the
+orchestrator and one or more controllers, and the orchestrator never talks
+to the nodes directly. It sees only an abstract view of each domain, asks
+the controllers for paths and services and chooses among the alternatives
+they propose; the actual realisation is left to the controllers, through
+the mechanisms of 015. It is the same split of roles as between MDSC and
+PNC in ACTN (§\ref{sec:actn}).
 
 \begin{definition}[SDN orchestration]
 \emph{SDN orchestration} is the continuous process by which available
@@ -27,9 +38,13 @@ controller~\cite[§4.2]{qkd018}.
 
 \begin{definition}[Service link]
 A \emph{service link} is a logical key association link between two QKD
-nodes, realised by one or more physical QKD links (single-hop or
-multi-hop). At the orchestration level it corresponds to the virtual link
-of GS~QKD~015.
+nodes~\cite[§3.1]{qkd018}, as seen by the orchestrator: a single entity,
+with its own bandwidth and available key, that the orchestrator requests
+and manages without seeing how it is realised. The controllers realise it,
+with one or more physical links (single-hop) or through key relay over
+several hops, i.e.\ with the mechanisms of GS~QKD~015; for a service that
+crosses several domains the orchestrator composes several service links,
+one per domain.
 \end{definition}
 
 \input{figures/scenario_018}
@@ -132,14 +147,13 @@ with 015, notifications are added for node status (\texttt{sdqkdn\_new},
 (\texttt{sdqkdn\_svc\_link\_down}, \texttt{\_perf\_update},
 \texttt{\_overloaded}).
 
-Equation~\eqref{eq:eskr015} extends naturally to the orchestration level.
-Since in a multi-hop path $p$ every link relays the same key, a new service
-with demand $r$ is sustainable only if the bottleneck can carry it:
-\begin{equation}
-  p \text{ admissible} \iff
-  \min_{\ell\in p}\, \mathrm{ESKR}_\ell \;\ge\; r .
-  \label{eq:admissible}
-\end{equation}
-This too is our own formalisation, consistent with the \texttt{skr},
+The admissibility constraint introduced for the virtual links of 015
+(§\ref{sec:qkd015}, eq.~\eqref{eq:path015}) also holds for service links:
+since in a multi-hop path every link relays the same key, a new service
+with demand $r$ is sustainable only if the link with the least available
+key can carry it. The difference is who evaluates it: here it is the
+orchestrator, based on the ESKR values that the controllers expose in the
+abstract view of each domain. This too is our own formalisation,
+consistent with the \texttt{skr},
 \texttt{eskr} and \texttt{expected\_consumption} fields of the YANG models;
 the standard does not prescribe any path-computation algorithm.

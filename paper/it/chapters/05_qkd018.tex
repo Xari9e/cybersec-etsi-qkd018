@@ -16,6 +16,16 @@ orchestrator $\xrightarrow{\text{QKD 018}}$ controller
 $\xrightarrow{\text{QKD 015}}$ SDN agent / nodo SD-QKD
 $\xrightarrow{\text{QKD 004/014}}$ SAE.
 \end{center}
+Le due specifiche lavorano quindi a livelli diversi e non vanno messe sullo
+stesso piano. La GS~QKD~015 governa \emph{un} dominio: è l'interfaccia tra
+il controller e i nodi SD-QKD, e il controller la usa per creare e
+configurare i link, fisici o virtuali (key relay). La GS~QKD~018 sta un
+livello sopra: è l'interfaccia tra l'orchestrator e uno o più controller,
+e l'orchestrator non parla mai direttamente con i nodi. Vede di ogni
+dominio solo una vista astratta, chiede ai controller cammini e servizi e
+sceglie tra le alternative che gli propongono; la realizzazione concreta
+resta ai controller, con i meccanismi della 015. È la stessa divisione dei
+ruoli tra MDSC e PNC in ACTN (§\ref{sec:actn}).
 
 \begin{definition}[Orchestrazione SDN]
 L'\emph{orchestrazione SDN} è il processo continuo con cui le risorse
@@ -27,9 +37,13 @@ SDN~\cite[§4.2]{qkd018}.
 
 \begin{definition}[Service link]
 Un \emph{service link} è un collegamento logico di associazione di chiave
-tra due nodi QKD, realizzato da uno o più link fisici QKD (single-hop o
-multi-hop). A livello di orchestrazione corrisponde al link virtuale della
-GS~QKD~015.
+tra due nodi QKD~\cite[§3.1]{qkd018}, così come lo vede l'orchestrator:
+un'unica entità, con la sua banda e la sua chiave disponibile, che
+l'orchestrator richiede e gestisce senza vederne la realizzazione interna.
+Sono i controller a realizzarlo, con uno o più link fisici (single-hop) o
+tramite key relay su più hop, cioè con i meccanismi della GS~QKD~015; per
+un servizio che attraversa più domini l'orchestrator compone più service
+link, uno per dominio.
 \end{definition}
 
 \input{figures/scenario_018}
@@ -132,15 +146,13 @@ Rispetto alla 015 si aggiungono notifiche sullo stato dei nodi
 (\texttt{sdqkdn\_svc\_link\_down}, \texttt{\_perf\_update},
 \texttt{\_overloaded}).
 
-La~\eqref{eq:eskr015} si estende in modo naturale al livello di
-orchestrazione. Poiché in un cammino multi-hop $p$ ogni link inoltra la
-stessa chiave, un nuovo servizio con richiesta $r$ è sostenibile solo se il
-collo di bottiglia lo regge:
-\begin{equation}
-  p \text{ ammissibile} \iff
-  \min_{\ell\in p}\, \mathrm{ESKR}_\ell \;\ge\; r .
-  \label{eq:admissible}
-\end{equation}
-Anche questa è una formalizzazione nostra, coerente con i campi
+Il vincolo di ammissibilità introdotto per i link virtuali della 015
+(§\ref{sec:qkd015}, eq.~\eqref{eq:path015}) vale anche per i service link:
+poiché in un cammino multi-hop ogni link inoltra la stessa chiave, un nuovo
+servizio con richiesta $r$ è sostenibile solo se il link con meno chiave
+disponibile lo regge. La differenza è chi lo valuta: qui è l'orchestrator,
+sulla base dei valori di ESKR che i controller espongono nella vista
+astratta di ciascun dominio. Anche questa è una formalizzazione nostra,
+coerente con i campi
 \texttt{skr}, \texttt{eskr} ed \texttt{expected\_consumption} dei modelli
 YANG; lo standard non prescrive alcun algoritmo di calcolo dei cammini.
