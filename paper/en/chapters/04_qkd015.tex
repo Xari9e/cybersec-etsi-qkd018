@@ -21,11 +21,25 @@ resulting workflows and security considerations.
 The specification starts from an observation: integrating QKD into a
 telecommunications network is today a manual operation. Each new QKD
 system is installed by hand, usually over a dedicated dark fibre between
-two sites, forming a fixed link. This approach has three limits. It does
-not scale, because every change requires human intervention. It wastes
-resources, because the key capacity of a link cannot be moved to where it
-is needed. And it does not talk to the optical network, which is
-increasingly disaggregated and software-controlled.
+two sites, forming a fixed link. The common root of the problems is that
+each link is \emph{static}: it is configured by hand once and no software
+entity has a view of it or can act on it. This leads to three limits.
+\begin{itemize}
+  \item \emph{It does not scale.} Adding a link, changing a parameter or
+    reacting to a failure always requires an operator to intervene on
+    the devices.
+  \item \emph{It wastes resources.} The key generated on a link $A$--$B$
+    can be used only by the pair $A$, $B$. If $A$--$B$ has a surplus while
+    $A$--$C$ runs short, nothing can allocate key according to demand or
+    build a multi-hop path through trusted nodes (key relay); doing it by
+    hand would mean reconfiguring the systems every time.
+  \item \emph{It does not talk to the optical network.} A dedicated dark
+    fibre is isolated from the rest of the infrastructure: the QKD systems
+    know nothing about the ROADMs and the optical controllers, which are
+    increasingly disaggregated and software-controlled. They therefore
+    cannot share a fibre through WDM, nor obtain a new optical path
+    automatically when one is needed.
+\end{itemize}
 
 The proposed architecture lets a controller orchestrate QKD resources
 centrally: optimise the key allocation per link according to demand,

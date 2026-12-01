@@ -21,11 +21,26 @@ i workflow e le considerazioni di sicurezza che ne derivano.
 La specifica parte da una constatazione: integrare la QKD in una rete di
 telecomunicazioni è oggi un'operazione manuale. Ogni nuovo sistema QKD
 viene installato a mano, di solito su una fibra scura dedicata che collega
-due siti, formando un link fisso. Questo approccio ha tre limiti. Non
-scala, perché ogni modifica richiede intervento umano. Spreca risorse,
-perché la capacità di chiave di un link non può essere spostata dove serve.
-Infine non dialoga con la rete ottica, che invece è sempre più spesso
-disaggregata e controllata da software.
+due siti, formando un link fisso. La radice comune dei problemi è che ogni
+link è \emph{statico}: viene configurato a mano una volta e nessuna entità
+software ne ha visibilità o può agire su di esso. Ne derivano tre limiti.
+\begin{itemize}
+  \item \emph{Non scala.} Aggiungere un link, cambiare un parametro o
+    reagire a un guasto richiede sempre l'intervento di un operatore sui
+    dispositivi.
+  \item \emph{Spreca risorse.} La chiave generata su un link $A$--$B$ è
+    utilizzabile solo dalla coppia $A$, $B$. Se $A$--$B$ ha un surplus
+    mentre $A$--$C$ è in carenza, nessuno può allocare la chiave in base
+    alla domanda o costruire un percorso multi-hop attraverso trusted node
+    (key relay); farlo a mano vorrebbe dire riconfigurare i sistemi ogni
+    volta.
+  \item \emph{Non dialoga con la rete ottica.} Una fibra scura dedicata è
+    isolata dal resto dell'infrastruttura: i sistemi QKD non sanno nulla
+    dei ROADM e dei controller ottici, che sono sempre più spesso
+    disaggregati e controllati da software. Non possono quindi condividere
+    una fibra tramite WDM, né ottenere automaticamente un nuovo cammino
+    ottico quando serve.
+\end{itemize}
 
 L'architettura proposta permette a un controller di orchestrare
 centralmente le risorse QKD: ottimizzare l'allocazione di chiave per link
