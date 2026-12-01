@@ -49,6 +49,55 @@ is a textbook use of \texttt{augment}: those interested only in the
 structure implement the topology, those who also want the state add the
 inventory without duplicating anything.
 
+In YANG the dependency is explicit: the module imports the topology and
+adds its leaves with \texttt{augment} statements, each targeting a node of
+the topology tree by its absolute path. Simplified excerpt:
+\begin{lstlisting}[language=yang]
+module etsi-qkd-sdn-inventory {
+  prefix qkdnw-invt;
+  import etsi-qkd-sdn-node     { prefix etsi-qkdn; }
+  import etsi-qkd-sdn-topology { prefix qkdnw-tplg; }
+  ...
+  augment "/qkdnw-tplg:qkd_network/qkdnw-tplg:sdqkd_nodes"
+        + "/qkdnw-tplg:qkdn" {
+    uses qkdn_details;          // version, capabilities, KME_ip_port...
+    uses etsi-qkdn:qkdn_status;
+  }
+  augment "/qkdnw-tplg:qkd_network/qkdnw-tplg:qkd_links"
+        + "/qkdnw-tplg:qkd_phys_links/qkdnw-tplg:phys_link" {
+    uses phys_link_details;     // enable, wavelength, performance
+    uses phys_link_status;
+  }
+}
+\end{lstlisting}
+With both modules loaded, a tool such as \texttt{pyang -f tree} shows a
+single tree: the added leaves appear inside the topology one, marked with
+the \texttt{qkdnw-invt:} prefix of the module that defines them.
+\begin{lstlisting}
+qkd_network
+ +-- sdqkd_nodes
+ |    +-- qkdn* [qkdn_id]
+ |         +-- qkdn_id
+ |         +-- qkd_interfaces/qkdi* [qkdi_id] ...
+ |         +-- qkdnw-invt:qkdn_version
+ |         +-- qkdnw-invt:qkdn_location_id
+ |         +-- qkdnw-invt:KME_ip_port   (KME_ip, KME_port)
+ |         +-- qkdnw-invt:qkdn_status
+ +-- qkd_links
+      +-- qkd_phys_links/phys_link* [phys_link_id]
+           +-- phys_link_id
+           +-- link_type
+           +-- phys_link_local_qkdn, phys_link_remote_qkdn
+           +-- qkdnw-invt:enable
+           +-- qkdnw-invt:wavelength
+           +-- qkdnw-invt:performance   (skr, eskr, ...)
+           +-- qkdnw-invt:phys_link_status
+\end{lstlisting}
+A controller that implements only the topology exposes the same tree
+without the \texttt{qkdnw-invt:} leaves; an orchestrator that also loads
+the inventory finds them in the same places, without any change to the
+paths it already uses.
+
 \begin{table}[h]
 \centering\small
 \caption{Elements added by the inventory module to the topology tree.}

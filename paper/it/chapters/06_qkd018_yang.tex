@@ -49,6 +49,57 @@ aggiungendo foglie agli elementi già definiti (Tab.~\ref{tab:inventory}).
 solo alla struttura implementa la topologia, chi vuole anche lo stato
 aggiunge l'inventario senza duplicare nulla.
 
+In YANG la dipendenza è esplicita: il modulo importa la topologia e
+aggiunge le sue foglie con istruzioni \texttt{augment}, ciascuna rivolta a
+un nodo dell'albero di topologia tramite il suo percorso assoluto. Estratto
+semplificato:
+\begin{lstlisting}[language=yang]
+module etsi-qkd-sdn-inventory {
+  prefix qkdnw-invt;
+  import etsi-qkd-sdn-node     { prefix etsi-qkdn; }
+  import etsi-qkd-sdn-topology { prefix qkdnw-tplg; }
+  ...
+  augment "/qkdnw-tplg:qkd_network/qkdnw-tplg:sdqkd_nodes"
+        + "/qkdnw-tplg:qkdn" {
+    uses qkdn_details;          // version, capabilities, KME_ip_port...
+    uses etsi-qkdn:qkdn_status;
+  }
+  augment "/qkdnw-tplg:qkd_network/qkdnw-tplg:qkd_links"
+        + "/qkdnw-tplg:qkd_phys_links/qkdnw-tplg:phys_link" {
+    uses phys_link_details;     // enable, wavelength, performance
+    uses phys_link_status;
+  }
+}
+\end{lstlisting}
+Con entrambi i moduli caricati, uno strumento come \texttt{pyang -f tree}
+mostra un unico albero: le foglie aggiunte compaiono dentro quello di
+topologia, marcate con il prefisso \texttt{qkdnw-invt:} del modulo che le
+definisce.
+\begin{lstlisting}
+qkd_network
+ +-- sdqkd_nodes
+ |    +-- qkdn* [qkdn_id]
+ |         +-- qkdn_id
+ |         +-- qkd_interfaces/qkdi* [qkdi_id] ...
+ |         +-- qkdnw-invt:qkdn_version
+ |         +-- qkdnw-invt:qkdn_location_id
+ |         +-- qkdnw-invt:KME_ip_port   (KME_ip, KME_port)
+ |         +-- qkdnw-invt:qkdn_status
+ +-- qkd_links
+      +-- qkd_phys_links/phys_link* [phys_link_id]
+           +-- phys_link_id
+           +-- link_type
+           +-- phys_link_local_qkdn, phys_link_remote_qkdn
+           +-- qkdnw-invt:enable
+           +-- qkdnw-invt:wavelength
+           +-- qkdnw-invt:performance   (skr, eskr, ...)
+           +-- qkdnw-invt:phys_link_status
+\end{lstlisting}
+Un controller che implementa solo la topologia espone lo stesso albero
+senza le foglie \texttt{qkdnw-invt:}; un orchestrator che carica anche
+l'inventario le trova negli stessi punti, senza cambiare i percorsi che
+già usa.
+
 \begin{table}[h]
 \centering\small
 \caption{Elementi aggiunti dal modulo inventory all'albero di topologia.}
