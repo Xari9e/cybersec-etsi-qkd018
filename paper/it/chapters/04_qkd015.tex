@@ -170,6 +170,20 @@ funzione di rete virtuale o un protocollo di sicurezza; è \emph{interna}
 stessa, come l'autenticazione o il relay di un link virtuale.
 \end{definition}
 
+In generale un'applicazione non fa parte del nodo: è qualunque entità che
+chiede chiavi al key manager del nodo, e il nodo ne tiene soltanto un
+registro nella lista \texttt{qkd\_applications} del suo modello YANG
+(applicazioni registrate, loro parametri e statistiche di consumo). La
+distinzione tra esterna e interna riguarda quindi chi usa la chiave.
+Un'applicazione \texttt{CLIENT} sta fuori dalla rete QKD e riceve le
+chiavi tramite l'interfaccia di consegna (GS~QKD~004 o~014), come un SAE;
+conosce solo l'indirizzo del key manager del proprio nodo.
+Un'applicazione \texttt{INTERNAL}, secondo la specifica, gira all'interno
+del sistema QKD e serve alla rete stessa: per esempio il modulo di
+forwarding che inoltra le chiavi, oppure i link virtuali, che vengono
+registrati come applicazioni interne perché consumano chiavi dei link
+sottostanti~\cite{qkd015}.
+
 Ogni applicazione dichiara una qualità del servizio: banda massima e
 minima di chiave (\texttt{max\_bandwidth}, \texttt{min\_bandwidth}, in
 bit/s), \texttt{jitter} massimo della consegna in ms, tempo di vita

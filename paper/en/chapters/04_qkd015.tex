@@ -166,6 +166,20 @@ function or a security protocol; it is \emph{internal}
 itself, such as authentication or relay for a virtual link.
 \end{definition}
 
+In general an application is not part of the node: it is any entity that
+asks the key manager of the node for keys, and the node only keeps a
+record of it in the \texttt{qkd\_applications} list of its YANG model
+(registered applications, their parameters and consumption statistics).
+The distinction between external and internal therefore concerns who
+uses the key. A \texttt{CLIENT} application lies outside the QKD network
+and receives keys through the delivery interface (GS~QKD~004 or~014),
+like an SAE; it knows only the address of the key manager of its node.
+An \texttt{INTERNAL} application, according to the specification, runs
+inside the QKD system and serves the network itself: for example the
+forwarding module that relays keys, or the virtual links, which are
+registered as internal applications because they consume keys of the
+underlying links~\cite{qkd015}.
+
 Each application declares a quality of service: maximum and minimum key
 bandwidth (\texttt{max\_bandwidth}, \texttt{min\_bandwidth}, in bit/s),
 maximum delivery \texttt{jitter} in ms, lifetime \texttt{ttl} of an unused
