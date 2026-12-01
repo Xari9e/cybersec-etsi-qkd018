@@ -33,6 +33,26 @@ classical optical signal: its losses accumulate with distance, and this is
 what limits the length of a QKD link.
 \end{definition}
 
+The two channels do not need separate physical media, and in practice two
+arrangements are used. The simplest is to reserve a dedicated fibre
+(\emph{dark fibre}) for the quantum channel, while the classical channel
+travels on another fibre or even over an ordinary IP network: the quantum
+signal then sees only the fibre losses and very little noise. The
+alternative is to let the quantum channel \emph{coexist} with classical
+traffic in the same fibre through wavelength division multiplexing (WDM):
+the quantum channel gets a wavelength of its own, often in the O band
+(around $1310$~nm) while data channels stay in the C band (around
+$1550$~nm), and is separated at the receiver with very narrow optical
+filters. Coexistence saves fibre but is delicate. Classical channels are
+many orders of magnitude more powerful, and part of their light is
+scattered into the quantum band (mainly spontaneous Raman scattering), so
+the launch power of classical channels must be limited, and any optical
+amplifier along the path has to be bypassed by the quantum channel,
+otherwise the added noise raises the error rate and lowers the key rate
+(the QBER and SKR defined below). Both options
+reappear later: in the GS~QKD~002 backbone use case (UC4, §\ref{sec:qkd002})
+and in the GS~QKD~018 use case (§\ref{sec:usecase018}).
+
 BB84 makes the idea clear. Alice encodes random bits on single photons in
 one of two randomly chosen bases; Bob measures in a basis that is also
 random; over an \emph{authenticated} classical channel the two compare bases

@@ -35,6 +35,27 @@ segnale ottico classico: le perdite si accumulano con la distanza, ed è
 questo a limitare la lunghezza di un link QKD.
 \end{definition}
 
+I due canali non richiedono necessariamente mezzi fisici separati, e in
+pratica si usano due soluzioni. La più semplice è riservare al canale
+quantistico una fibra dedicata (\emph{dark fibre}), mentre il canale
+classico viaggia su un'altra fibra o anche su una normale rete IP: il
+segnale quantistico subisce così solo le perdite della fibra e pochissimo
+rumore. L'alternativa è far \emph{coesistere} il canale quantistico con il
+traffico classico nella stessa fibra tramite multiplazione a divisione di
+lunghezza d'onda (WDM): al canale quantistico si assegna una lunghezza
+d'onda propria, spesso in banda O (intorno a $1310$~nm) mentre i canali
+dati restano in banda C (intorno a $1550$~nm), e lo si separa in ricezione
+con filtri ottici molto stretti. La coesistenza fa risparmiare fibra ma è
+delicata. I canali classici sono più potenti di molti ordini di grandezza
+e parte della loro luce viene diffusa nella banda quantistica
+(soprattutto per scattering Raman spontaneo), quindi occorre limitare la
+potenza di lancio dei canali classici, e il canale quantistico deve
+aggirare gli eventuali amplificatori ottici lungo il percorso, altrimenti
+il rumore aggiunto alza il tasso d'errore e abbassa il tasso di chiave
+(QBER e SKR, definiti più sotto). Entrambe le soluzioni ritornano più
+avanti: nel caso d'uso backbone della GS~QKD~002 (UC4, §\ref{sec:qkd002})
+e nel caso d'uso della GS~QKD~018 (§\ref{sec:usecase018}).
+
 L'idea si capisce bene con BB84. Alice codifica bit casuali su singoli
 fotoni in una di due basi scelte a caso; Bob misura in una base anch'essa
 casuale; su un canale classico \emph{autenticato} i due confrontano le basi
