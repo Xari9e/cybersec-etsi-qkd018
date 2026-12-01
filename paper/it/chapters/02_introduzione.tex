@@ -109,7 +109,12 @@ accentrato in un controller con la vista globale della rete; il
 \emph{piano di gestione e applicazione}, che esprime gli obiettivi. Il
 controller parla con i dispositivi tramite un'interfaccia
 \emph{southbound} (SBI) e offre i propri servizi verso l'alto tramite
-un'interfaccia \emph{northbound} (NBI). Quando i domini sono più di uno, si
+un'interfaccia \emph{northbound} (NBI). Quando i domini\footnote{Per \emph{dominio} si
+intende la porzione di rete gestita da un singolo controller SDN. I suoi
+confini sono di solito fissati dall'amministrazione (un operatore o
+un'unità organizzativa diversa), dalla tecnologia o dal vendor degli
+apparati. Nei termini di ACTN (§\ref{sec:actn}) corrisponde al
+dominio di un PNC.} sono più di uno, si
 aggiunge sopra i controller un \emph{orchestrator}, che coordina servizi
 end-to-end senza conoscere i dettagli di ciascun dominio.
 

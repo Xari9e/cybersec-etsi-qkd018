@@ -104,7 +104,12 @@ centralised in a controller with a global view of the network; and the
 \emph{management and application plane}, which expresses goals. The
 controller talks to the devices through a \emph{southbound} interface (SBI)
 and offers its services upwards through a \emph{northbound} interface
-(NBI). When there is more than one domain, an \emph{orchestrator} is added
+(NBI). When there is more than one domain\footnote{A \emph{domain} is the
+portion of the network managed by a single SDN controller. Its boundaries
+are usually set by administration (a different operator or organisational
+unit), technology or equipment vendor. In ACTN terms
+(Section~\ref{sec:actn}) it is the domain of a PNC.}, an
+\emph{orchestrator} is added
 above the controllers to coordinate end-to-end services without knowing
 the details of each domain.
 
