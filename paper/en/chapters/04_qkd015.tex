@@ -258,8 +258,29 @@ typedef qkd-link-types {
   type identityref { base QKD-LINK-TYPES; }
 }
 \end{lstlisting}
-The advantage over an \texttt{enumeration} is that another module can add,
-say, a new link type without modifying the original. Technologies
+To see the advantage, consider how an \texttt{enumeration} behaves. It is
+a \emph{closed} type: its admissible values are listed once and for all in
+the module that defines it. Had the 015 written the link type this way
+\begin{lstlisting}[language=yang]
+typedef qkd-link-types {
+  type enumeration { enum VIRT; enum PHYS; }
+}
+\end{lstlisting}
+a node would accept only \texttt{VIRT} or \texttt{PHYS}, and adding a third
+value would require editing \texttt{etsi-qkd-node-types} itself and
+publishing a new revision, which affects every module that imports it. With
+identities the set stays open: any other module can import the base and
+derive a new value, for example a hypothetical satellite link, without
+touching the original module.
+\begin{lstlisting}[language=yang]
+module example-qkd-ext {
+  prefix ext;
+  import etsi-qkd-node-types { prefix etsi-qkdn-types; }
+  identity SAT { base etsi-qkdn-types:QKD-LINK-TYPES; }
+}
+\end{lstlisting}
+From then on a field of type \texttt{qkd-link-types} also accepts
+\texttt{ext:SAT}. Technologies
 (\texttt{CV-QKD}, \texttt{DV-QKD}\dots), node states (\texttt{NEW},
 \texttt{OPERATING}, \texttt{DOWN}, \texttt{FAILURE}, \texttt{OUT}), roles
 (\texttt{TRANSMITTER}, \texttt{RECEIVER}, \texttt{TRANSCEIVER}) and

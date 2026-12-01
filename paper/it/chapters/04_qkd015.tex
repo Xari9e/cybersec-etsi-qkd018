@@ -261,9 +261,29 @@ typedef qkd-link-types {
   type identityref { base QKD-LINK-TYPES; }
 }
 \end{lstlisting}
-Il vantaggio rispetto a un'\texttt{enumeration} è che un altro modulo può
-aggiungere, per esempio, un nuovo tipo di link senza modificare l'originale.
-Allo stesso modo sono definiti le tecnologie (\texttt{CV-QKD},
+Per capire il vantaggio, si consideri come si comporta un'\texttt{enumeration}.
+È un tipo \emph{chiuso}: i valori ammessi sono elencati una volta per tutte
+nel modulo che la definisce. Se la 015 avesse scritto così il tipo di link
+\begin{lstlisting}[language=yang]
+typedef qkd-link-types {
+  type enumeration { enum VIRT; enum PHYS; }
+}
+\end{lstlisting}
+un nodo accetterebbe solo \texttt{VIRT} o \texttt{PHYS}, e per aggiungere
+un terzo valore bisognerebbe modificare \texttt{etsi-qkd-node-types} stesso
+e pubblicarne una nuova revisione, con impatto su tutti i moduli che lo
+importano. Con le identity l'insieme resta aperto: qualunque altro modulo
+può importare la base e derivare un nuovo valore, per esempio un ipotetico
+link satellitare, senza toccare il modulo originale.
+\begin{lstlisting}[language=yang]
+module example-qkd-ext {
+  prefix ext;
+  import etsi-qkd-node-types { prefix etsi-qkdn-types; }
+  identity SAT { base etsi-qkdn-types:QKD-LINK-TYPES; }
+}
+\end{lstlisting}
+Da quel momento un campo di tipo \texttt{qkd-link-types} accetta anche
+\texttt{ext:SAT}. Allo stesso modo sono definiti le tecnologie (\texttt{CV-QKD},
 \texttt{DV-QKD}\dots), gli stati di nodo (\texttt{NEW},
 \texttt{OPERATING}, \texttt{DOWN}, \texttt{FAILURE}, \texttt{OUT}), i ruoli
 (\texttt{TRANSMITTER}, \texttt{RECEIVER}, \texttt{TRANSCEIVER}) e i tipi
