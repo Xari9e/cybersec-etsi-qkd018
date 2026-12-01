@@ -519,17 +519,36 @@ existing QKD network, for example on a weighted graph built from key
 availability, generation rates and consumption; it configures each
 intermediate node in relay mode, indicating previous and next hop; finally
 it configures the endpoints with the bandwidth to provide. The
-specification does not prescribe the algorithm. A natural choice,
-consistent with~\eqref{eq:eskr015}, is to weight each link with the inverse
-of its available key and discard links that cannot sustain the requested
-bandwidth $r$:
+specification does not prescribe the algorithm; one natural choice,
+consistent with~\eqref{eq:eskr015}, can be written as follows.
+
+Model the QKD network as a graph $G=(V,E)$, whose vertices $V$ are the
+SD-QKD nodes and whose edges $E$ are the existing key association links.
+A \emph{path} $p$ between the two endpoints $A$ and $B$ is not a number but
+a set of consecutive links, $p\subseteq E$; let $\mathcal{P}_{AB}$ be the
+set of all such paths. Each link $\ell$ receives a weight equal to the
+inverse of its available key, and the cost of a path is the sum of the
+weights of its links:
 \begin{equation}
   w_\ell = \frac{1}{\mathrm{ESKR}_\ell}, \qquad
-  p^\star = \arg\min_{p\,:\,\min_{\ell\in p}\mathrm{ESKR}_\ell \ge r}
-            \;\sum_{\ell\in p} w_\ell .
+  C(p) = \sum_{\ell\in p} w_\ell .
+  \label{eq:cost015}
+\end{equation}
+A path is \emph{admissible} only if every link on it can sustain the
+requested bandwidth $r$, that is, if its bottleneck is large enough:
+$\min_{\ell\in p}\mathrm{ESKR}_\ell \ge r$. The controller then chooses
+\begin{equation}
+  p^\star = \operatorname*{arg\,min}_{\substack{p\in\mathcal{P}_{AB}\\
+            \min_{\ell\in p}\mathrm{ESKR}_\ell \ge r}} C(p) .
   \label{eq:path015}
 \end{equation}
-Equation~\eqref{eq:path015} is our example, not part of the standard. The
+The operator $\arg\min$ does not return the minimum cost but the
+\emph{argument} that attains it: $p^\star$ is the chosen path itself, the
+cheapest among the admissible ones. The intuition is that links with
+little spare key have a high weight and are avoided, so the relay
+spreads the load where key is abundant.
+Equations~\eqref{eq:cost015} and~\eqref{eq:path015} are our example, not
+part of the standard. The
 specification warns that, if poorly managed, virtual links can congest the
 underlying physical links: this is precisely why a controller with a global
 view of consumption and availability is needed.

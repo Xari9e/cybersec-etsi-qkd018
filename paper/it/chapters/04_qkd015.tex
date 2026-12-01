@@ -524,17 +524,37 @@ controller ripiega su un link virtuale. Calcola un cammino sulla rete QKD
 esistente, per esempio su un grafo pesato costruito con disponibilità di
 chiave, tassi di generazione e consumi; configura ogni nodo intermedio in
 modalità relay indicando precedente e successivo; infine configura gli
-estremi con la banda da fornire. La specifica non prescrive l'algoritmo.
-Una scelta naturale, coerente con la~\eqref{eq:eskr015}, è pesare ciascun
-link con l'inverso della chiave disponibile e scartare i link che non
-reggono la banda $r$ richiesta:
+estremi con la banda da fornire. La specifica non prescrive l'algoritmo;
+una scelta naturale, coerente con la~\eqref{eq:eskr015}, si può scrivere
+così.
+
+Si modella la rete QKD come un grafo $G=(V,E)$, i cui vertici $V$ sono i
+nodi SD-QKD e i cui archi $E$ sono i key association link esistenti. Un
+\emph{cammino} $p$ tra i due estremi $A$ e $B$ non è un numero ma un
+insieme di link consecutivi, $p\subseteq E$; sia $\mathcal{P}_{AB}$
+l'insieme di tutti questi cammini. A ogni link $\ell$ si assegna un peso
+pari all'inverso della chiave disponibile, e il costo di un cammino è la
+somma dei pesi dei suoi link:
 \begin{equation}
   w_\ell = \frac{1}{\mathrm{ESKR}_\ell}, \qquad
-  p^\star = \arg\min_{p\,:\,\min_{\ell\in p}\mathrm{ESKR}_\ell \ge r}
-            \;\sum_{\ell\in p} w_\ell .
+  C(p) = \sum_{\ell\in p} w_\ell .
+  \label{eq:cost015}
+\end{equation}
+Un cammino è \emph{ammissibile} solo se ogni suo link regge la banda
+richiesta $r$, cioè se il suo collo di bottiglia è abbastanza capiente:
+$\min_{\ell\in p}\mathrm{ESKR}_\ell \ge r$. Il controller sceglie allora
+\begin{equation}
+  p^\star = \operatorname*{arg\,min}_{\substack{p\in\mathcal{P}_{AB}\\
+            \min_{\ell\in p}\mathrm{ESKR}_\ell \ge r}} C(p) .
   \label{eq:path015}
 \end{equation}
-La~\eqref{eq:path015} è un esempio nostro, non parte dello standard. La
+L'operatore $\arg\min$ non restituisce il costo minimo ma
+l'\emph{argomento} che lo realizza: $p^\star$ è il cammino scelto, il meno
+costoso tra quelli ammissibili. L'intuizione è che i link con poca chiave
+disponibile hanno un peso alto e vengono evitati, così il relay distribuisce
+il carico dove la chiave abbonda.
+La~\eqref{eq:cost015} e la~\eqref{eq:path015} sono un esempio nostro, non
+parte dello standard. La
 specifica avverte che, se gestiti male, i link virtuali possono congestionare
 i link fisici sottostanti: è proprio per questo che serve un controller con
 la vista globale di consumi e disponibilità.
