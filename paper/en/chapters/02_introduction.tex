@@ -19,6 +19,20 @@ strings, with security based on entanglement or on the impossibility of
 perfectly cloning or measuring unknown quantum states~\cite{qkd018}.
 \end{definition}
 
+Every QKD protocol uses two distinct channels between the two parties.
+
+\begin{definition}[Quantum channel and classical channel]
+The \emph{quantum channel} is the physical link, an optical fibre or a
+free-space path, along which the quantum states (typically single photons
+or weak laser pulses) travel from one QKD module to the other. The
+\emph{classical channel} is an ordinary, \emph{authenticated} data
+connection, used for the post-processing that turns the raw measurements
+into a key (sifting, error correction, privacy amplification). Because of
+the no-cloning theorem the quantum channel cannot be amplified like a
+classical optical signal: its losses accumulate with distance, and this is
+what limits the length of a QKD link.
+\end{definition}
+
 BB84 makes the idea clear. Alice encodes random bits on single photons in
 one of two randomly chosen bases; Bob measures in a basis that is also
 random; over an \emph{authenticated} classical channel the two compare bases

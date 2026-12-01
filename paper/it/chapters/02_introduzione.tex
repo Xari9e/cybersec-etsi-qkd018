@@ -20,6 +20,21 @@ sull'entanglement o sull'impossibilità di clonare o misurare perfettamente
 stati quantistici sconosciuti~\cite{qkd018}.
 \end{definition}
 
+Ogni protocollo QKD usa due canali distinti tra le due parti.
+
+\begin{definition}[Canale quantistico e canale classico]
+Il \emph{canale quantistico} (\emph{quantum channel}) è il collegamento
+fisico, una fibra ottica o un percorso in spazio libero, su cui viaggiano
+gli stati quantistici (tipicamente singoli fotoni o impulsi laser molto
+attenuati) da un modulo QKD all'altro. Il \emph{canale classico} è una
+normale connessione dati, \emph{autenticata}, usata per la
+post-elaborazione che trasforma le misure grezze in una chiave (sifting,
+correzione d'errore, privacy amplification). Per il teorema di
+no-cloning il canale quantistico non può essere amplificato come un
+segnale ottico classico: le perdite si accumulano con la distanza, ed è
+questo a limitare la lunghezza di un link QKD.
+\end{definition}
+
 L'idea si capisce bene con BB84. Alice codifica bit casuali su singoli
 fotoni in una di due basi scelte a caso; Bob misura in una base anch'essa
 casuale; su un canale classico \emph{autenticato} i due confrontano le basi
