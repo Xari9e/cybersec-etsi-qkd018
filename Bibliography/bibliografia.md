@@ -62,6 +62,17 @@ dove $`\mathcal{A}_\ell`$ sono le applicazioni che consumano chiave sul link e $
 - D. Kreutz et al., *Software-Defined Networking: A Comprehensive Survey*, **Proceedings of the IEEE** 103(1), 2015. [PDF](https://www.cs.utsa.edu/~korkmaz/teaching/ds-resources/sharvari-papers/survey-2015-Kreutz-sdn-comp-survey.pdf) — piani dati/controllo/management, northbound/southbound. ★★★
 - **IETF RFC 8453**, *Framework for Abstraction and Control of TE Networks (ACTN)*, 2018. [rfc-editor](https://www.rfc-editor.org/rfc/rfc8453.html) — il modello classico orchestrator (MDSC) ↔ controller di dominio (PNC) con topologia astratta: è esattamente il pattern che QKD 018 applica alla QKD. Ottimo per un'analogia in slide. ★★
 
+### 2c-bis. L'orchestrator SDN "classico" (per il confronto con QKD 018)
+> Aggiunto il 01/12/2026: il professore chiede di confrontare l'orchestrator della 018 con quello classico. Sezione corrispondente nel paper: §"Confronto con l'orchestrator SDN classico" (`chapters/08b_*`), più 4 slide dopo l'analogia ACTN.
+
+- **IETF RFC 8453 (ACTN)**, §3 (funzioni dell'MDSC) e §5.2 (astrazione white/grey/black), §9 (sicurezza dell'MPI). [rfc-editor](https://www.rfc-editor.org/rfc/rfc8453) — è il riferimento principale: l'orchestrator 018 è un MDSC specializzato. ★★★
+- **IETF RFC 8795**, *YANG Data Model for TE Topologies*, 2020. [rfc-editor](https://www.rfc-editor.org/rfc/rfc8795) — l'equivalente classico di `etsi-qkd-sdn-topology`. ★★
+- **IETF RFC 9731**, *A YANG Data Model for Virtual Network (VN) Operations*, 2025. [rfc-editor](https://www.rfc-editor.org/rfc/rfc9731) — il modello del servizio sull'interfaccia CNC–MDSC. ★
+- **ONF TR-547 v2.0**, *TAPI v2.4.0 Reference Implementation Agreement*, 2022. [PDF](https://opennetworking.org/wp-content/uploads/2022/12/TR-547-TAPI-Reference-Implementation-Agreement_v2.0.pdf) — NBI standard dei controller ottici: topology, connectivity service, path computation, notifiche su RESTCONF. Ruoli identici alla 018 (orchestrator client, controller server). ★★★
+- **ETSI GS NFV-MAN 001 V1.1.1**, *NFV Management and Orchestration*, 2014. [PDF](https://lists.oasis-open.org/archives/tosca/201501/msg00034/gs_NFV-MAN001v010101p.pdf) — l'NFVO, orchestrator "classico" in senso telco (servizi + risorse). Leggere la parte sull'NFVO. ★
+- P. Berde et al., *ONOS: Towards an Open, Distributed SDN OS*, HotSDN 2014, DOI 10.1145/2620728.2620744; J. Medved et al., *OpenDaylight: Towards a Model-Driven SDN Controller Architecture*, WoWMoM 2014, DOI 10.1109/WoWMoM.2014.6918985 — i due controller open source classici. ★
+- R. Vilalta et al., *TeraFlow: Secured Autonomic Traffic Management for a Tera of SDN Flows*, EuCNC 2021. [Zenodo](https://zenodo.org/records/5089970) · [TeraFlowSDN Release 4 (QKD)](https://tfs.etsi.org/news/release-4/) — controller ETSI che dalla Release 4 gestisce anche nodi e link QKD: il ponte tra i due mondi. ★★
+
 ### 2d. YANG, NETCONF, RESTCONF (i "mattoni" normativi di QKD 018)
 - RFC 7950, *The YANG 1.1 Data Modeling Language* — [rfc-editor](https://www.rfc-editor.org/rfc/rfc7950.html)
 - RFC 6241, *NETCONF* — [rfc-editor](https://www.rfc-editor.org/rfc/rfc6241.html)

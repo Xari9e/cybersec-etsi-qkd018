@@ -1,0 +1,193 @@
+% =====================================================================
+\section{Comparison with the classical SDN orchestrator}
+\label{sec:comparison}
+% =====================================================================
+
+Section~\ref{sec:actn} showed that GS~QKD~018 mirrors the structure of
+ACTN. Here the comparison is broadened: we first clarify what is meant by a
+``classical'' SDN orchestrator, then compare it with the QKD orchestrator
+along the axes that matter (resource, topology, models, path computation,
+security), separating what 018 inherits from what it has to reinvent.
+
+\subsection{What the classical orchestrator is}
+\label{sec:classical-orch}
+
+There is no single ``classical orchestrator'': there are three reference
+families, born in different communities but sharing the same basic idea.
+
+\begin{definition}[Transport SDN orchestrator]
+The logical entity that sits above the domain controllers, receives an
+abstract view of the network through their \emph{northbound interface} and
+coordinates several (technological or administrative) domains to deliver
+end-to-end connectivity services, without configuring devices directly.
+\end{definition}
+
+\paragraph{IETF ACTN.} In the ACTN framework~\cite{rfc8453} the
+orchestrator is the MDSC, which performs four functions: multi-domain
+coordination, abstraction/virtualisation of resources, customer mapping and
+translation, and virtual service coordination. It talks to the PNCs over
+the MPI using standard YANG models, including the TE topology
+(RFC~8795)~\cite{rfc8795}, built on the generic topology model
+RFC~8345~\cite{rfc8345}, and the \emph{virtual network} model
+(RFC~9731)~\cite{rfc9731}. It is the closest reference to 018.
+
+\paragraph{ONF Transport API (TAPI).} TAPI is the standard northbound
+interface of optical SDN controllers. TR-547~\cite{tapi2022} specifies its
+use between a controller (SDN-C) and its client, which may be an OSS, an
+orchestrator or a parent controller. The services offered are topology,
+\emph{connectivity service}, path computation, protection and restoration,
+notifications and alarms, OAM and inventory, all over RESTCONF with YANG
+data. Roles and transport are the same as in 018: the orchestrator is the
+client, the controller is the server.
+
+\paragraph{ETSI NFV MANO.} In the telco world ``orchestrator'' often means
+the NFVO of the NFV MANO architecture~\cite{nfvman001}. It has two
+functions: \emph{network service orchestration}, i.e.\ the lifecycle of
+services made of virtualised network functions, and \emph{resource
+orchestration}, i.e.\ the allocation of compute, storage and network
+resources across several infrastructures. It is a service orchestrator
+rather than a connectivity orchestrator: the transport network appears as a
+resource managed by a WIM or an underlying SDN controller. Aguado et
+al.~\cite{aguado2016} have already demonstrated an NFVO consuming QKD keys
+from an SDN-controlled network.
+
+\paragraph{Implementations.} The most widespread open-source controllers
+are ONOS~\cite{onos2014} and OpenDaylight~\cite{odl2014}; ETSI
+TeraFlowSDN~\cite{teraflow2021} is the most recent and, since Release~4
+(2024), includes a topology model for quantum nodes and links, a southbound
+extension towards QKD devices and a QKD application register~\cite{tfsrel4}.
+The same software therefore orchestrates both classical and QKD resources,
+and is the most concrete bridge between the two worlds. The Politecnico di
+Milano prototype~\cite{vicario2025} also uses ONOS as the QKD domain
+controller.
+
+\input{figures/orchestrator_comparison}
+
+\subsection{The comparison, axis by axis}
+\label{sec:comparison-axes}
+
+Fig.~\ref{fig:comparison} shows that the hierarchy is the same.
+Table~\ref{tab:comparison} compares the content.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Classical SDN orchestrator (ACTN/TAPI) and QKD orchestrator
+(GS~QKD~018) compared.}
+\label{tab:comparison}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.5cm} L L@{}}
+\toprule
+\textbf{Axis} & \textbf{Classical orchestrator} & \textbf{QKD orchestrator (018)} \\
+\midrule
+Managed resource & bandwidth, wavelengths, spectral slots &
+  secret key: SKR, ESKR, key in buffers \\
+Nature of the resource & fixed capacity, \emph{not consumable}: released
+  when the service ends & generated at a variable rate, accumulated in
+  finite buffers and \emph{consumed} by use \\
+Topology & nodes (routers, ROADMs) and physical links (fibres, optical
+  channels) & \emph{trusted} SD-QKD nodes, physical quantum links and
+  service links (key association) \\
+Intermediate nodes & forward (possibly encrypted) traffic without seeing
+  its content & in key relay they see the key in clear: they are part of
+  the trust perimeter \\
+YANG models & RFC~8345/8795 (TE topology), RFC~9731 (VN), TAPI &
+  \texttt{etsi-qkd-sdn-topology}, \texttt{-inventory},
+  \texttt{-connectivity} \\
+Service & connectivity service / VN with bandwidth, latency, protection &
+  service link + application with QoS (key rate, jitter, TTL) \\
+Path computation & PCE in the MDSC or delegated to the PNC; bandwidth,
+  latency, SRLG, diversity constraints & the controller proposes
+  candidate paths with priorities, the orchestrator chooses;
+  \texttt{include}/\texttt{exclude} constraints on nodes \\
+Abstraction & white, grey and black levels to protect the domain
+  topology & domain topology exposed through the 018 modules; abstraction
+  levels not codified \\
+Monitoring & alarms, thresholds on power, OSNR, BER, utilisation &
+  thresholds on QBER, SKR, ESKR; notifications
+  \mbox{\texttt{\_perf\_update}}, \mbox{\texttt{\_overloaded}} \\
+Resilience & 1+1 protection and restoration &
+  automatic or manual \texttt{path\_restoration} \\
+Multi-layer coordination & IP over optical (multi-layer) &
+  QKD with OTN: the key serves another domain \\
+Protocols & NETCONF, RESTCONF & NETCONF, RESTCONF (identical) \\
+Security & protect the MPI (TLS) and the orchestrator's data &
+  additionally: key material never passes through controller and
+  orchestrator \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{What 018 inherits.} Client/server roles, the separation between
+orchestrator and domain controller, YANG models carried over NETCONF or
+RESTCONF, the topology--inventory--provisioning triad and asynchronous
+notifications all come from the classical world. Anyone familiar with ACTN
+or TAPI recognises in \texttt{etsi-qkd-sdn-topology} the equivalent of a TE
+topology and in a service link the equivalent of a connectivity service.
+Even the division of labour in provisioning (the controller computes the
+candidates, the orchestrator decides) is one of the variants foreseen by
+ACTN, where path computation may sit in the MDSC or be delegated to the
+PNC.
+
+\paragraph{What really changes: the resource is consumed.} In a classical
+network the residual capacity of a link $\ell$ depends only on the active
+services:
+\begin{equation}
+  B^{\mathrm{res}}_\ell = C_\ell - \sum_{s\in\mathcal{S}_\ell} b_s ,
+  \qquad
+  p \text{ admissible} \iff \min_{\ell\in p} B^{\mathrm{res}}_\ell \ge b ,
+  \label{eq:classical}
+\end{equation}
+with $C_\ell$ constant: when a service ends the bandwidth becomes available
+again. In QKD the analogous quantity is the ESKR of
+\eqref{eq:admissible}, but underneath there is a state that evolves over
+time. If $K_\ell(t)$ is the key accumulated in the link buffer, of capacity
+$K^{\max}_\ell$, then
+\begin{equation}
+  \frac{\mathrm{d}K_\ell}{\mathrm{d}t} =
+  \begin{cases}
+    \mathrm{SKR}_\ell(t) - \displaystyle\sum_{a\in\mathcal{A}_\ell} r_a(t)
+      & 0 < K_\ell < K^{\max}_\ell ,\\[1ex]
+    \min\bigl\{0,\ \mathrm{SKR}_\ell(t) - \sum_{a} r_a(t)\bigr\}
+      & K_\ell = K^{\max}_\ell ,
+  \end{cases}
+  \label{eq:buffer}
+\end{equation}
+and likewise the rate cannot go below zero when the buffer is empty. Two
+consequences have no classical counterpart. First, $\mathrm{SKR}_\ell(t)$
+is not constant: it depends on losses, noise and QBER, so the ``capacity''
+of the link changes while the service is active, and an admissible path can
+stop being admissible without any failure. Second, a service can
+temporarily demand more than the SKR by drawing on the buffer, as long as
+$K_\ell$ stays positive: admissibility depends on history and not only on
+the instantaneous state. Equation~\eqref{eq:buffer} is our own
+formalisation, consistent with the parameters of the YANG models but not
+part of the standard; Laschet et al.~\cite{laschet2026} discuss metrics of
+this kind for path selection.
+
+\paragraph{What really changes: trust enters the path.} In a classical
+network intermediate nodes need not be trusted for confidentiality: if
+traffic is encrypted end to end they only see ciphertext. In QKD key relay
+every intermediate node reconstructs the key in clear, so choosing a path
+also means choosing whom to trust. The
+\texttt{include\_nodes}/\texttt{exclude\_nodes} constraints of 018 serve
+this purpose too, but the standard defines no trust metric.
+
+\paragraph{What really changes: abstraction and confidentiality.} ACTN
+explicitly provides abstraction levels (white, grey, black) so as not to
+expose a domain's internal topology to the MDSC~\cite[§5.2]{rfc8453}. 018
+does not codify them: the controller exposes the domain's nodes, interfaces
+and links. Within a single operator this is fine; between different
+operators, and with trusted nodes becoming sensitive targets, it is exactly
+the function that would be needed most (Section~\ref{sec:limiti}).
+
+\subsection{Summary}
+
+The 018 orchestrator is a specialised MDSC: it has its architecture,
+protocols and model structure, but it manages a resource that is consumed
+and fluctuates, and a topology in which nodes are part of the security
+perimeter. This is why 018 puts more weight on continuous monitoring and
+restoration than a transport orchestrator does, and leaves open two topics
+that are already solved in the classical world: topology abstraction
+between domains and a standard model for path computation. Compared with
+the NFVO, finally, the QKD orchestrator sits one level lower: it is the
+provider of a service (keys) that a service orchestrator can consume, as
+TeraFlowSDN shows by integrating both functions in the same controller.

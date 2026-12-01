@@ -1,0 +1,48 @@
+% Figura: gerarchia di un orchestrator SDN classico (ACTN) a confronto con
+% la pila ETSI per la QKD (GS QKD 018 / 015)
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=10mm]
+  % --- colonna sinistra: ACTN ---
+  \node[box,fill=gray!10,minimum width=4.6cm] (cnc) {CNC\\(cliente / OSS)};
+  \node[box,fill=blue!8,minimum width=4.6cm,below=of cnc] (mdsc)
+       {MDSC\\(orchestrator multi-dominio)};
+  \node[box,fill=green!8,minimum width=2.1cm,below left=10mm and -2.2cm of mdsc] (pnc1)
+       {PNC\\IP/MPLS};
+  \node[box,fill=green!8,minimum width=2.1cm,below right=10mm and -2.2cm of mdsc] (pnc2)
+       {PNC\\ottico};
+  \node[box,fill=orange!8,minimum width=4.6cm,below=26mm of mdsc] (ne)
+       {router, ROADM, transponder};
+  \draw[<->,thick] (cnc) -- node[lbl]{CMI} (mdsc);
+  \draw[<->,thick] (mdsc) -- node[lbl]{MPI} (pnc1);
+  \draw[<->,thick] (mdsc) -- node[lbl]{MPI} (pnc2);
+  \draw[<->,thick] (pnc1) -- (pnc1|-ne.north);
+  \draw[<->,thick] (pnc2) -- (pnc2|-ne.north);
+  \node[font=\small\bfseries,above=2mm of cnc] {Orchestrazione classica (ACTN)};
+
+  % --- colonna destra: ETSI QKD ---
+  \node[box,fill=gray!10,minimum width=4.6cm,right=2.2cm of cnc] (adm)
+       {amministratore\\(portale cliente)};
+  \node[box,fill=blue!8,minimum width=4.6cm,below=of adm] (orch)
+       {SDN orchestrator};
+  \node[box,fill=green!8,minimum width=2.1cm,below left=10mm and -2.2cm of orch] (cq)
+       {controller\\QKD};
+  \node[box,fill=green!8,minimum width=2.1cm,below right=10mm and -2.2cm of orch] (co)
+       {controller\\OTN};
+  \node[box,fill=orange!8,minimum width=4.6cm,below=26mm of orch] (nq)
+       {nodi SD-QKD (trusted), nodi OTN};
+  \draw[<->,thick] (adm) -- (orch);
+  \draw[<->,very thick,red!70!black] (orch) -- node[lbl]{QKD 018} (cq);
+  \draw[<->,thick] (orch) -- node[lbl]{NBI} (co);
+  \draw[<->,thick] (cq) -- node[right,font=\scriptsize]{015} (cq|-nq.north);
+  \draw[<->,thick] (co) -- (co|-nq.north);
+  \node[font=\small\bfseries,above=2mm of adm] {Orchestrazione QKD (ETSI)};
+
+  \draw[densely dotted,gray] ($(mdsc.east)+(1mm,0)$) -- node[above,font=\scriptsize,text=gray]{$\equiv$} ($(orch.west)-(1mm,0)$);
+\end{tikzpicture}
+\caption[Orchestrator classico e orchestrator QKD a confronto]{A sinistra la
+gerarchia ACTN~\cite{rfc8453} di una rete di trasporto classica; a destra la
+pila ETSI per la QKD~\cite{qkd018,qkd015}. La struttura è la stessa: cambia
+ciò che i controller espongono e ciò che l'orchestrator alloca.}
+\label{fig:confronto}
+\end{figure}
