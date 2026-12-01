@@ -14,9 +14,13 @@ $\to$ \emph{inventory} (che cosa c'è e in che stato) $\to$
 \emph{connectivity} (che cosa ci si fa).
 
 \paragraph{\texttt{etsi-qkd-sdn-topology} (prefisso \texttt{qkdnw-tplg}).}
-Descrive solo la struttura, cioè chi è collegato a chi:
+Descrive solo la struttura, cioè chi è collegato a chi. Il modulo dichiara
+un unico container radice, \texttt{qkd\_network}, che rappresenta la rete QKD
+del dominio e contiene i nodi (\texttt{sdqkd\_nodes}) e i link
+(\texttt{qkd\_links}); non è un modulo a parte, ma il punto d'ingresso
+dell'albero:
 \begin{lstlisting}
-qkd_network
+qkd_network                                      container radice del modulo
  +-- sdqkd_nodes
  |    +-- qkdn* [qkdn_id]                          nodi SD-QKD
  |         +-- qkd_interfaces/qkdi* [qkdi_id]      moduli QKD
@@ -140,6 +144,8 @@ secondo il vincolo di ammissibilità della~\eqref{eq:path015}.
 
 \paragraph{\texttt{etsi-qkd-sdn-connectivity} (prefisso \texttt{qkdnw-conn}).}
 È il modulo operativo: gestisce le applicazioni e i cammini che le servono.
+Anche qui c'è un solo container radice, \texttt{connectivity\_service}, che
+contiene \texttt{qkd\_service} con la lista delle applicazioni:
 \begin{lstlisting}
 connectivity_service/qkd_service/qkd_app* [app_id]
  +-- (dati dell'applicazione da QKD 015: stato, tipo, QoS, statistiche)

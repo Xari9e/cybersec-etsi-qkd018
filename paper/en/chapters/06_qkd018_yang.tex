@@ -14,9 +14,13 @@ three modules form a chain: \emph{topology} (the skeleton) $\to$
 \emph{connectivity} (what is done with it).
 
 \paragraph{\texttt{etsi-qkd-sdn-topology} (prefix \texttt{qkdnw-tplg}).}
-It describes only the structure, i.e.\ who is connected to whom:
+It describes only the structure, i.e.\ who is connected to whom. The module
+declares a single root container, \texttt{qkd\_network}, which represents the
+QKD network of the domain and contains the nodes (\texttt{sdqkd\_nodes}) and
+the links (\texttt{qkd\_links}); it is not a separate module but the entry
+point of the tree:
 \begin{lstlisting}
-qkd_network
+qkd_network                                      root container of the module
  +-- sdqkd_nodes
  |    +-- qkdn* [qkdn_id]                          SD-QKD nodes
  |         +-- qkd_interfaces/qkdi* [qkdi_id]      QKD modules
@@ -138,7 +142,9 @@ according to the admissibility constraint in~\eqref{eq:path015}.
 
 \paragraph{\texttt{etsi-qkd-sdn-connectivity} (prefix \texttt{qkdnw-conn}).}
 This is the operational module: it manages applications and the paths that
-serve them.
+serve them. Here too there is a single root container,
+\texttt{connectivity\_service}, which contains \texttt{qkd\_service} with the list
+of applications:
 \begin{lstlisting}
 connectivity_service/qkd_service/qkd_app* [app_id]
  +-- (application data from QKD 015: status, type, QoS, statistics)
