@@ -35,10 +35,15 @@ Math, se installato. Su Overleaf va bene il compilatore di default.
 ## Versione breve per la presentazione in classe (15 minuti)
 
 - `en_15min/qkd018_presentazione.tex`: il deck per l'esposizione in classe
-  (20 frame, 56 pagine con i `\pause`), con i contenuti della versione
+  (22 frame, 62 pagine con i `\pause`), con i contenuti della versione
   preparata per la classe e lo stile Beamer delle slide complete (Warsaw,
-  16:9) → `en_15min/qkd018_presentazione.pdf`. File unico, senza figure
-  esterne né bibliografia:
+  16:9) → `en_15min/qkd018_presentazione.pdf`. Le figure TikZ sono nel
+  file; l'ultima slide è una demo animata del simulatore
+  (`qkd_sim/Simulazione_2.py`), fatta con il pacchetto `animate` a partire
+  dai fotogrammi in `en_15min/sim_frames/` (catturati ogni 0,4 s).
+  L'animazione parte in Adobe Acrobat/Reader, Foxit, PDF-XChange e Okular;
+  gli altri lettori (browser, Edge, anteprima di Windows) mostrano solo il
+  primo fotogramma. Nessuna bibliografia da compilare:
 
 ```
 cd en_15min

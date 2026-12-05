@@ -53,6 +53,7 @@
 \usepackage{booktabs,tabularx,array}
 \usepackage{listings}
 \usepackage{adjustbox}
+\usepackage{animate}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
@@ -88,6 +89,15 @@
                 minimum height=7mm,align=center,font=\small},
   msg/.style={->,thick},
   ret/.style={->,dashed}
+}
+
+% Overlays inside TikZ: visible on=<2-> keeps the element in place but
+% invisible on earlier slides; alt=<n>{style}{other} changes style.
+\tikzset{
+  invisible/.style={opacity=0,text opacity=0},
+  visible on/.style={alt={#1{}{invisible}}},
+  alt/.code args={<#1>#2#3}{%
+    \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}}
 }
 
 % Paper TikZ figure scaled to the slide: \slidefig[max height]{file}
@@ -139,8 +149,8 @@
       \begin{block}{Presentation Roadmap (15 min)}
         \begin{enumerate}
           \item \textbf{Context \& GS QKD 002} \textit{(Slides 2--3)} \\ Physical limits \& use cases
-          \item \textbf{ETSI GS QKD 015} \textit{(Slides 4--10)} \\ Single-domain SDN control (SBI)
-          \item \textbf{ETSI GS QKD 018} \textit{(Slides 11--20)} \\ Multi-domain orchestration (NBI), ACTN \& testbeds
+          \item \textbf{ETSI GS QKD 015} \textit{(Slides 4--11)} \\ Single-domain SDN control (SBI)
+          \item \textbf{ETSI GS QKD 018} \textit{(Slides 12--22)} \\ Multi-domain orchestration (NBI), ACTN, testbeds \& simulator demo
         \end{enumerate}
       \end{block}
     \end{column}
@@ -400,8 +410,34 @@
   \end{columns}
 \end{frame}
 
-% SLIDE 9
-\begin{frame}[shrink=10]{GS QKD 015 Workflows \& Notifications}
+% SLIDE 9 (split in two frames, with the workflow diagrams)
+\begin{frame}[shrink=5]{GS QKD 015 Workflows \& Notifications (1/2)}
+  \begin{center}
+  \begin{adjustbox}{max width=\textwidth,max totalheight=0.43\textheight}
+  % Application registration (adapted from GS QKD 015, Fig. 2)
+  \begin{tikzpicture}[font=\scriptsize]
+    \def\xA{0}\def\xB{3.0}\def\xC{6.6}\def\xD{10.2}\def\xE{13.2}
+    \node[actor,minimum width=2cm] at (\xA,0) {App A};
+    \node[actor,minimum width=2cm,fill=green!8] at (\xB,0) {Node A (KME)};
+    \node[actor,minimum width=2cm,fill=blue!8] at (\xC,0) {Controller};
+    \node[actor,minimum width=2cm,fill=green!8] at (\xD,0) {Node B (KME)};
+    \node[actor,minimum width=2cm] at (\xE,0) {App B};
+    \foreach \x in {\xA,\xB,\xC,\xD,\xE} \draw[gray] (\x,-0.4) -- (\x,-6.6);
+    \draw[msg,visible on=<2->] (\xA,-0.9) -- node[above]{ID, ID peer, QoS} (\xB,-0.9);
+    \draw[msg,visible on=<2->] (\xB,-1.5) -- node[above]{\texttt{sdqkdn\_application\_new}} (\xC,-1.5);
+    \draw[ret,visible on=<2->] (\xC,-2.1) -- node[above]{ack (peer unknown)} (\xB,-2.1);
+    \draw[msg,visible on=<3->] (\xE,-2.9) -- node[above]{ID, ID peer, QoS} (\xD,-2.9);
+    \draw[msg,visible on=<3->] (\xD,-3.5) -- node[above]{\texttt{sdqkdn\_application\_new}} (\xC,-3.5);
+    \draw[msg,visible on=<4->] (\xC,-4.1) -- ++(0.35,0) -- ++(0,-0.35) -- (\xC,-4.45);
+    \node[right,visible on=<4->] at (\xC+0.4,-4.27) {match and create \texttt{app\_id}};
+    \draw[msg,visible on=<4->] (\xC,-5.1) -- node[above]{config.\ (\texttt{app\_id}, QoS)} (\xB,-5.1);
+    \draw[msg,visible on=<4->] (\xC,-5.1) -- node[above]{config.\ (\texttt{app\_id}, QoS)} (\xD,-5.1);
+    \draw[ret,visible on=<4->] (\xB,-5.9) -- node[above]{\texttt{app\_id}} (\xA,-5.9);
+    \draw[ret,visible on=<4->] (\xD,-5.9) -- node[above]{\texttt{app\_id}} (\xE,-5.9);
+  \end{tikzpicture}
+  \end{adjustbox}
+  \end{center}
+  \vspace{-1ex}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       \textbf{1. Asynchronous Notifications (No Polling):}
@@ -410,29 +446,70 @@
         \item \textbf{Interfaces:} \texttt{interface\_new}, \texttt{down}, \texttt{out}.
         \item \textbf{Links:} \texttt{link\_down}, \texttt{perf\_update}, \texttt{overloaded}.
       \end{itemize}
-      \pause
-      \vspace{0.15cm}
-      \textbf{2. Centralized Application Registration:}
-      \begin{itemize}
-        \item App A \& App B only know their local KMEs.
-        \item Both nodes notify the controller (\texttt{application\_new}).
-        \item Controller matches the pair, generates a unique \texttt{app\_id}, and pushes QoS config to both nodes.
-      \end{itemize}
     \end{column}
     \begin{column}{0.49\textwidth}
-      \pause
+      \onslide<2->{\textbf{2. Centralized Application Registration:}}
+      \begin{itemize}
+        \item<2-> App A \& App B only know their local KMEs.
+        \item<3-> Both nodes notify the controller (\texttt{application\_new}).
+        \item<4-> Controller matches the pair, generates a unique \texttt{app\_id}, and pushes QoS config to both nodes.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[shrink=5]{GS QKD 015 Workflows \& Notifications (2/2)}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
       \textbf{3. Physical vs. Virtual Link Creation:}
       \begin{itemize}
         \item \textbf{\texttt{PHYS}:} Controller pairs free compatible interfaces and requests a lightpath from the optical controller (\textbf{SD-ONC}).
-        \item \textbf{\texttt{VIRT} fallback:} Computes a multi-hop relay path on the QKD graph $G=(V,E)$ (nodes, existing links); $\mathcal{P}_{AB}$ = paths $p \subseteq E$ from $A$ to $B$. Example (ours, not in the standard):
+        \item<2-> \textbf{\texttt{VIRT} fallback:} Computes a multi-hop relay path on the QKD graph $G=(V,E)$ (nodes, existing links); $\mathcal{P}_{AB}$ = paths $p \subseteq E$ from $A$ to $B$. Example (ours, not in the standard):
         \[
           w_l = \frac{1}{\text{ESKR}_l}, \qquad C(p) = \sum_{l \in p} w_l,
         \]
         \[
           p^* = \operatorname*{arg\,min}_{\substack{p \in \mathcal{P}_{AB}\\ \min_{l \in p} \text{ESKR}_l \ge r}} C(p).
         \]
-        \item Configures intermediate nodes in relay mode and reserves \texttt{virt\_bandwidth} to prevent congestion.
+        \item<5-> Configures intermediate nodes in relay mode and reserves \texttt{virt\_bandwidth} to prevent congestion.
       \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{center}
+      \begin{adjustbox}{max width=\linewidth}
+      % Example graph: ESKR on the links (kbit/s), request r = 5 kbit/s.
+      % <1> PHYS link A-B through a lightpath; <2> graph of existing links;
+      % <3> the link below r is discarded; <4> p* highlighted;
+      % <5> relay mode on the intermediate nodes.
+      \begin{tikzpicture}[
+          nd/.style={draw,circle,fill=green!12,minimum size=8mm,font=\small,inner sep=0pt},
+          ed/.style={thick},
+          el/.style={font=\scriptsize,fill=white,inner sep=1pt,midway}]
+        \node[nd,fill=blue!12] (A) at (0,0) {$A$};
+        \node[nd,fill=blue!12] (B) at (6,0) {$B$};
+        \node[nd,visible on=<2->] (X) at (3,1.6) {$X$};
+        \node[nd,visible on=<2->] (Y) at (3,0) {$Y$};
+        \node[nd,visible on=<2->,alt=<5->{fill=orange!25}{}] (Z) at (1.5,-1.6) {$Z$};
+        \node[nd,visible on=<2->,alt=<5->{fill=orange!25}{}] (W) at (4.5,-1.6) {$W$};
+        % <1> physical link via a lightpath requested from the SD-ONC
+        \draw[very thick,blue!60!black,densely dashed,visible on=<1>] (A) to[bend left=50] node[el,text=blue!60!black]{\texttt{PHYS}: lightpath (SD-ONC)} (B);
+        % <2-> existing key association links
+        \draw[ed,visible on=<2->] (A) -- node[el]{20} (X);
+        \draw[ed,visible on=<2->,alt=<3->{gray!45,densely dashed}{}] (X) -- node[el,text=black]{4} (B);
+        \node[font=\scriptsize,red!70!black,visible on=<3->] at (5.25,1.25) {$4<r$};
+        \draw[ed,visible on=<2->] (A) -- node[el]{6} (Y);
+        \draw[ed,visible on=<2->] (Y) -- node[el]{6} (B);
+        \draw[ed,visible on=<2->,alt=<4->{green!50!black,line width=2.2pt}{}] (A) -- node[el]{20} (Z);
+        \draw[ed,visible on=<2->,alt=<4->{green!50!black,line width=2.2pt}{}] (Z) -- node[el]{20} (W);
+        \draw[ed,visible on=<2->,alt=<4->{green!50!black,line width=2.2pt}{}] (W) -- node[el]{20} (B);
+        \node[font=\scriptsize,visible on=<2->,anchor=west] at (-0.4,2.3) {$\mathrm{ESKR}_l$ in kbit/s,\quad $r = 5$ kbit/s};
+        \node[font=\scriptsize,align=center,visible on=<4->] at (3,-2.45)
+          {$C(A,Y,B)=\tfrac16+\tfrac16\approx 0.33$, \ $C(A,Z,W,B)=\tfrac{3}{20}=0.15$\\[1pt]
+           \textcolor{green!40!black}{$\Rightarrow\ p^* = (A,Z,W,B)$}};
+        \node[font=\scriptsize,orange!60!black,visible on=<5->] at (3,-3.25) {$Z$, $W$ in relay mode, \texttt{virt\_bandwidth} $= r$};
+      \end{tikzpicture}
+      \end{adjustbox}
+      \end{center}
     \end{column}
   \end{columns}
 \end{frame}
@@ -799,6 +876,24 @@
       \end{exampleblock}
     \end{column}
   \end{columns}
+\end{frame}
+
+
+% SLIDE 22: animated demo of the simulator (qkd_sim/Simulazione_2.py)
+% Frames captured from the running simulator, 0.4 s apart (sim_frames/).
+% The animation plays in Adobe Acrobat/Reader, Foxit, PDF-XChange and Okular;
+% other viewers show the first frame.
+\begin{frame}{Demo: Multi-Domain QKD Simulator (\texttt{qkd\_sim/Simulazione\_2.py})}
+  \vspace{-1ex}
+  \begin{center}
+    \animategraphics[autoplay,loop,controls,width=0.66\textwidth]{2.5}{sim_frames/f}{000}{059}
+  \end{center}
+  {\scriptsize
+  \textbf{Two domains} (Vendor X, Vendor Y), 015 controllers, 018 orchestrator; key path Roma $\to$ Milano.
+  \textbf{0--4\,s} normal service and 014 key delivery $\cdot$
+  \textbf{5\,s} Eve on L1, QBER $>11\%$ $\Rightarrow$ 018 reroutes via Bologna $\cdot$
+  \textbf{12\,s} fibre cut on L2 $\Rightarrow$ new path $\cdot$
+  \textbf{19\,s} network restored, primary path back.\par}
 \end{frame}
 
 \end{document}
