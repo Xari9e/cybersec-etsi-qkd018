@@ -31,3 +31,22 @@ latexmk -pdf main.tex
 oppure `pdflatex main.tex ; biber main ; pdflatex main.tex ; pdflatex main.tex`.
 Funziona anche con XeLaTeX/LuaLaTeX: in quel caso la matematica usa Cambria
 Math, se installato. Su Overleaf va bene il compilatore di default.
+
+## Versione breve per la presentazione in classe (15 minuti)
+
+- `en_15min/qkd018_presentazione.tex`: il deck per l'esposizione in classe
+  (20 frame, 56 pagine con i `\pause`), con i contenuti della versione
+  preparata per la classe e lo stile Beamer delle slide complete (Warsaw,
+  16:9) → `en_15min/qkd018_presentazione.pdf`. File unico, senza figure
+  esterne né bibliografia:
+
+```
+cd en_15min
+pdflatex qkd018_presentazione.tex ; pdflatex qkd018_presentazione.tex
+```
+
+  `en_15min/main.tex` è la stessa versione nello stile grafico originale
+  (blu/teal) del file caricato.
+
+- `en_15min_overlay_96p/`: prima ricostruzione più lunga (96 pagine),
+  scartata; tenuta solo come riferimento.

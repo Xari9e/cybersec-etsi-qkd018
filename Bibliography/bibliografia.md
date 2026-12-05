@@ -4,7 +4,7 @@
 > Obiettivo: presentazione su come l'interfaccia SDN orchestra e gestisce risorse QKD, topologie e provisioning multi-dominio.
 > **Organizzazione delle cartelle** (una per step di lettura, ognuna con un `README.md`):
 > `01_basi_qkd_sdn/` · `02_qkd015_controller/` · `03_qkd018_standard_e_yang/` · `04_rfc8453_analogia_actn/` · `05_casi_uso/` · `99_approfondimenti/`.
-> Per scaricare i PDF liberi in automatico nelle cartelle giuste, esegui `scarica_pdf.ps1` (PowerShell).
+> Per scaricare i PDF liberi in automatico nelle cartelle giuste, esegui `scarica_pdf.ps1` (PowerShell) da questa cartella.
 >
 > Legenda priorità: ★★★ da leggere per forza · ★★ molto utile · ★ approfondimento
 

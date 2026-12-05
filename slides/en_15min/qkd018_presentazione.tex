@@ -1,0 +1,804 @@
+% =====================================================================
+%  Class presentation (15 minutes): ETSI GS QKD 018,
+%  SDN orchestration of multi-domain QKD networks.
+%  ---------------------------------------------------------------------
+%  Contents of the class deck (20 frames, with \pause), in the same
+%  Beamer style as the full slides (slides/en): Warsaw theme, 10pt
+%  (16:9 as in the original class deck, which was laid out for it).
+%  Single file, no figures or bibliography to compile:
+%      pdflatex qkd018_presentazione.tex  (twice, for the frame count)
+% =====================================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+% =====================================================================
+%  Slide preamble: classic Beamer theme (Warsaw), fonts, listings, TikZ
+% =====================================================================
+
+% ---------- Fonts and language ----------
+% pdfLaTeX: standard Latin Modern. XeLaTeX/LuaLaTeX: Cambria Math if installed.
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage{amsmath,amssymb}
+\else
+  \usefonttheme{professionalfonts}
+  \usepackage{fontspec}
+  \usepackage{amsmath,amssymb}
+  \usepackage{unicode-math}
+  \IfFontExistsTF{Cambria Math}
+    {\setmathfont{Cambria Math}}
+    {\setmathfont{Latin Modern Math}}
+\fi
+\usepackage[english]{babel}
+\usepackage{csquotes}
+
+% ---------- Classic theme ----------
+\usetheme{Warsaw}
+\setbeamertemplate{navigation symbols}{}
+% Split footline as in the theme, with the frame number on the right
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+  \begin{beamercolorbox}[wd=.5\paperwidth,ht=2.5ex,dp=1.125ex,leftskip=.3cm plus1fill,rightskip=.3cm]{author in head/foot}%
+    \usebeamerfont{author in head/foot}\insertshortauthor
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.5\paperwidth,ht=2.5ex,dp=1.125ex,leftskip=.3cm,rightskip=.3cm]{title in head/foot}%
+    \usebeamerfont{title in head/foot}\insertshorttitle\hfill\insertframenumber{} / \inserttotalframenumber
+  \end{beamercolorbox}}%
+  \vskip0pt}
+
+
+% ---------- Packages ----------
+\usepackage{booktabs,tabularx,array}
+\usepackage{listings}
+\usepackage{adjustbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% ---------- Listings (YANG, pyang trees, HTTP) ----------
+\lstdefinelanguage{yang}{
+  morekeywords={module,namespace,prefix,import,organization,contact,
+    description,revision,reference,yang-version,identity,base,typedef,type,
+    identityref,grouping,uses,container,list,key,leaf,leaf-list,config,
+    augment,rpc,input,output,notification,leafref,path,default,units,
+    must,when,enum,enumeration,mandatory},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]"
+}
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries,
+  frame=single,
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, upquote=true,
+  aboveskip=4pt, belowskip=4pt
+}
+
+% ---------- Common TikZ styles (as in the paper) ----------
+\tikzset{
+  >=Stealth,
+  box/.style={draw,rounded corners,minimum height=8mm,align=center,
+              font=\small},
+  lbl/.style={font=\scriptsize,midway,fill=white,inner sep=1pt},
+  actor/.style={draw,rounded corners,fill=gray!8,minimum width=2.4cm,
+                minimum height=7mm,align=center,font=\small},
+  msg/.style={->,thick},
+  ret/.style={->,dashed}
+}
+
+% Paper TikZ figure scaled to the slide: \slidefig[max height]{file}
+\newcommand{\slidefig}[2][0.75\textheight]{%
+  \begin{center}
+    \begin{adjustbox}{max width=\textwidth,max totalheight=#1}
+      \input{figures/#2}
+    \end{adjustbox}
+  \end{center}}
+
+% Source note, bottom right
+\newcommand{\source}[1]{\vfill\hfill{\tiny #1}}
+
+% ---------- Colours used in the text, mapped onto the Warsaw palette ----------
+\definecolor{NavyPrimary}{rgb}{0.2,0.2,0.7}
+\colorlet{TealAccent}{green!45!black}
+\colorlet{CoralAlert}{red!80!black}
+\colorlet{SlateBg}{white}
+\colorlet{MutedGray}{gray}
+\colorlet{TextDark}{black}
+\setlength{\emergencystretch}{2em}
+
+\title[ETSI GS QKD 018]{SDN Orchestration of Multi-Domain QKD Networks}
+\subtitle{The ETSI GS QKD 018 Interface: From Use Cases (002) and Domain Control (015) to Multi-Domain Orchestration}
+\author[D.~Carro, F.~E.~Bucci]{Diego Carro \and Bucci Felice Elia}
+\institute[PoliTo]{Cybersecurity Course -- Quantum Engineering \\ Politecnico di Torino}
+\date{November 2026}
+
+\begin{document}
+
+% ==============================================================================
+% SLIDE 1: TITLE & ROADMAP
+% ==============================================================================
+\begin{frame}
+  \vspace{0.3cm}
+  \begin{beamercolorbox}[wd=\textwidth, sep=8pt, center, rounded=true, shadow=true]{title}
+    \usebeamerfont{title}\inserttitle\par
+    \vskip0.5em{\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}
+  \end{beamercolorbox}
+  \vspace{0.45cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Authors:} Diego Carro, Bucci Felice Elia\\[0.15cm]
+      \textbf{Course:} Cybersecurity -- Quantum Engineering\\[0.15cm]
+      \textbf{Institution:} Politecnico di Torino\\[0.15cm]
+      \textbf{Date:} November 2026
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Presentation Roadmap (15 min)}
+        \begin{enumerate}
+          \item \textbf{Context \& GS QKD 002} \textit{(Slides 2--3)} \\ Physical limits \& use cases
+          \item \textbf{ETSI GS QKD 015} \textit{(Slides 4--10)} \\ Single-domain SDN control (SBI)
+          \item \textbf{ETSI GS QKD 018} \textit{(Slides 11--20)} \\ Multi-domain orchestration (NBI), ACTN \& testbeds
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% PART I: CONTEXT & ETSI GS QKD 002
+% ==============================================================================
+\section[QKD 002]{Part I: Context \& GS QKD 002}
+
+% SLIDE 2
+\begin{frame}{Physical Constraints \& Layered Architecture}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{Why QKD Requires Network Engineering:}
+      \begin{itemize}
+        \item \textbf{Exponential fiber loss:} $\eta = 10^{-\alpha L/10}$ ($\alpha \approx 0.2\text{ dB/km}$) limits direct links to $\sim 100\text{ km}$.
+        \item \textbf{Eavesdropping bound:}
+        \[
+          \text{QBER} = \frac{N_{\text{errors}}}{N_{\text{sifted}}} \quad (\lesssim 11\% \text{ for BB84})
+        \]
+        \item \textbf{Trusted-node key relay:} Node $B$ decrypts $c = K \oplus K_{AB}$ and forwards $c' = K \oplus K_{BC}$.
+        \item \textbf{Consumable resource:} Every hop spends $|K|$ bits of local key; $K$ is in clear inside $B$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \pause
+      \textbf{ITU-T Y.3800 Layered Architecture:}
+      \vspace{0.15cm}
+      \renewcommand{\arraystretch}{1.25}
+      \footnotesize
+      \begin{tabular}{>{\bfseries}l l}
+        \toprule
+        Layer & ETSI Interface \\
+        \midrule
+        Service (Apps / SAE) & QKD 004 / 014 \\
+        Management (FCAPS) & \textcolor{CoralAlert}{\textbf{QKD 018 (NBI)}} \\
+        Control (SDN Ctrl) & \textcolor{TealAccent}{\textbf{QKD 015 (SBI)}} \\
+        Key Mgmt (KME, KM) & Key store \& relay \\
+        Quantum (Modules) & QKD links \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.2cm}
+      \pause
+      \begin{exampleblock}{Key Abstraction}
+        Applications (\textbf{SAE}) request keys from local \textbf{KME}s via 004/014 and never see quantum hardware.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 3
+\begin{frame}{GS QKD 002: Cryptographic Role \& Use Cases}
+  \begin{itemize}
+    \item \textbf{Cryptographic primitive:} QKD only \emph{distributes keys} (a \emph{key-growing} mechanism needing pre-shared auth); encryption (AES/OTP) and MACs remain classical.
+    \item \textbf{Stack integration:} Consumable at \textbf{L2} (MACsec / line encryptor), \textbf{L3} (IPsec/IKE), \textbf{L4} (TLS), or \textbf{Application} layer.
+  \end{itemize}
+  \pause
+  \vspace{0.1cm}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{>{\bfseries}l l l}
+    \toprule
+    Use Case & Configuration & Networking Need Anticipated \\
+    \midrule
+    UC1 Backup & Point-to-point link + line encryptor & Standard key-encryptor interface \\
+    UC2 Enterprise Metro & Multiple links, central key server & \textbf{Per-application QoS} \\
+    UC3 Critical Infra (SCADA) & Railway WAN with key relay & \textbf{KMS, redundancy, central control} \\
+    UC4 Backbone Protection & Quantum channel in WDM ring ($<10\%$ loss) & \textbf{Optical coexistence \& integrated mgmt} \\
+    UC5 PON Access & Point-to-multipoint (1 OLT $\to$ 32--128 ONUs) & Shared key-generation capacity \\
+    UC6 Long-Haul & Moving trusted node (LEO satellite) & Trusted relay, channel redundancy \\
+    \bottomrule
+  \end{tabular}%
+  }
+  \pause
+  \vspace{0.15cm}
+  \begin{block}{Legacy of GS QKD 002 (2010)}
+    Proved that practical QKD is a \textbf{network}, not a single link: UC2 \& UC3 drove \textbf{GS QKD 015}; UC4 drove \textbf{GS QKD 018}.
+  \end{block}
+\end{frame}
+
+% ==============================================================================
+% PART II: ETSI GS QKD 015
+% ==============================================================================
+\section[QKD 015]{Part II: ETSI GS QKD 015}
+
+% SLIDE 4
+\begin{frame}{Why Software-Defined Control? (GS QKD 015)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Limits of Manual QKD Deployment}
+        \begin{itemize}
+          \item \textbf{Does not scale:} Every dark-fiber link is installed and tuned by hand.
+          \item \textbf{Stranded capacity:} Unused key rate on one link cannot be reallocated dynamically.
+          \item \textbf{Siloed operation:} Isolated from disaggregated, software-controlled optical networks.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \pause
+      \begin{exampleblock}{SD-QKD Goals (GS QKD 015 V2.1.1, 2022)}
+        \begin{itemize}
+          \item Defines the \textbf{Southbound Interface (SBI)} between the QKD SDN Controller (\textbf{SD-QNC}) and nodes.
+          \item Centralizes resource allocation and hides vendor-specific physics.
+          \item Coordinates quantum and classical channels.
+          \item \textbf{Direct link to 018:} GS QKD 018 YANG modules directly import 015 types.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 5
+\begin{frame}{Anatomy of an SD-QKD Network \& Node}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Bottom-Up Abstractions:}
+      \begin{enumerate}
+        \item \textbf{QKD Module $\to$ Interface (\texttt{qkdi}):}
+        \begin{itemize}
+          \item Switch-port analogy: hides hardware internals, exposes technology (DV/CV-QKD), model, wavelength, max attenuation, and optical port.
+          \item Enables controller to pair only compatible vendor modules.
+        \end{itemize}
+        \pause
+        \item \textbf{SD-QKD Node:}
+        \begin{itemize}
+          \item Aggregates one or more QKD modules inside a single physically \textbf{secure perimeter}.
+          \item Exposed as one network element to the \textbf{SD-QNC}.
+        \end{itemize}
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \pause
+      \begin{block}{Four Logical Components Inside a Node}
+        \begin{enumerate}
+          \item \textbf{QKD Modules:} Generate raw secret keys with remote peer modules.
+          \item \textbf{Key Manager (KMS / Key Store):} Aggregates, stores, relays keys, and tracks app QoS.
+          \item \textbf{Application Interface:} Key delivery API (\textbf{QKD 004 / 014}) at a known IP and port.
+          \item \textbf{SDN Agent:} Translates node state into a \textbf{YANG} model, receives configs, sends notifications.
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 6
+\begin{frame}{Key Association Links \& Application QoS}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Key Association Link (\texttt{qkd\_link})}
+        Logical key-sharing relationship between two remote SD-QKD nodes:
+        \begin{itemize}
+          \item \textbf{\texttt{PHYS} (Physical):} Direct quantum channel + classical channel between two nodes.
+          \item \textbf{\texttt{VIRT} (Virtual):} Multi-hop key relay across intermediate trusted nodes.
+          \item Configured hop-by-hop via \texttt{virt\_prev\_hop} and \texttt{virt\_next\_hop} on nodes with \texttt{key\_relay\_mode\_enable = true}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \pause
+      \begin{exampleblock}{QKD Applications (\texttt{qkd\_app})}
+        Any entity consuming keys from the node's KMS:
+        \begin{itemize}
+          \item \textbf{\texttt{CLIENT}:} External users, HSMs, line encryptors, security protocols.
+          \item \textbf{\texttt{INTERNAL}:} Network-internal tasks, including \textbf{virtual-link key relay} (\texttt{virt\_bandwidth}).
+          \item \textbf{QoS profile (\texttt{app\_qos}):} \texttt{min}/\texttt{max\_bandwidth} (bit/s), delivery \texttt{jitter} (ms), key \texttt{ttl}, and sharing policy.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 7
+\begin{frame}{YANG Primer: Modeling Language of 015 \& 018}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{What is YANG (RFC 7950)?}
+      \begin{itemize}
+        \item A \textbf{schema language} (not executable code) serialized into XML or JSON over NETCONF/RESTCONF.
+        \item \textbf{Config vs. State:} \texttt{rw} (controller writes) vs. \texttt{ro} (node measures).
+        \item \textbf{Tree nodes:} \texttt{container}, \texttt{list [key]}, \texttt{leaf}, \texttt{leaf-list}, \texttt{leafref} (foreign key), \texttt{when}/\texttt{must}.
+        \pause
+        \item \textbf{Extensibility:}
+        \begin{itemize}
+          \item \texttt{identity}: extensible symbolic types (\texttt{PHYS}, \texttt{VIRT}) without modifying base modules.
+          \item \texttt{augment}: injects new leaves into another module's tree (core mechanism in \textbf{018}).
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \pause
+      \begin{block}{Example JSON Encoding (015 Link)}
+        \ttfamily\scriptsize
+        \{\\
+        \ \ "etsi-qkd-sdn-node:qkd\_node": \{\\
+        \ \ \ \ "qkdn\_id": "0f3c...-a1",\\
+        \ \ \ \ "qkd\_links": \{ "qkd\_link": [ \{\\
+        \ \ \ \ \ \ "qkdl\_id": "7b2e...-c4",\\
+        \ \ \ \ \ \ "qkdl\_type": "...:PHYS",\\
+        \ \ \ \ \ \ "phys\_wavelength": 1550,\\
+        \ \ \ \ \ \ "qkdl\_performance": \{\\
+        \ \ \ \ \ \ \ \ "skr": 20000,\\
+        \ \ \ \ \ \ \ \ "eskr": 12000,\\
+        \ \ \ \ \ \ \ \ "expected\_consumption": 8000\\
+        \ \ \ \ \ \ \} \} ] \}\}\\
+        \}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 8
+\begin{frame}[shrink=8]{GS QKD 015 Node Model \& Planning Metrics}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{block}{\texttt{etsi-qkd-sdn-node} Structure}
+        \ttfamily\scriptsize
+        +--rw qkd\_node\\
+        \ \ +--rw qkdn\_id, qkdn\_location\_id\\
+        \ \ +--ro qkdn\_status\\
+        \ \ +--rw qkdn\_capabilities\\
+        \ \ |\ \ +--rw link\_stats\_support\\
+        \ \ |\ \ +--rw key\_relay\_mode\_enable\\
+        \ \ +--rw qkd\_applications/qkd\_app* [app\_id]\\
+        \ \ |\ \ +--rw app\_qos, backing\_qkdl\_id*\\
+        \ \ +--rw qkd\_interfaces/qkdi* [qkdi\_id]\\
+        \ \ |\ \ +--rw qkdi\_model, qkdi\_att\_point\\
+        \ \ +--rw qkd\_links/qkd\_link* [qkdl\_id]\\
+        \ \ \ \ +--rw qkdl\_performance (skr, eskr)
+      \end{block}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \pause
+      \textbf{Modular Split:}
+      \begin{itemize}
+        \item \texttt{etsi-qkd-node-types} (reusable types) + \texttt{etsi-qkd-sdn-node} (node tree).
+      \end{itemize}
+      \pause
+      \vspace{0.15cm}
+      \textbf{Key Planning Metrics (\texttt{qkdl\_performance}):}
+      \begin{itemize}
+        \item \texttt{skr}: raw secret key generation rate (bit/s).
+        \item \texttt{expected\_consumption}: sum of active app bandwidths:
+        \[
+          \text{expected\_consumption} = \sum_{a \in \mathcal{A}_l} b_a
+        \]
+        \item \texttt{eskr} (\emph{Effective Secret Key Rate}):
+        \[
+          \text{ESKR}_l \approx \text{SKR}_l - \text{expected\_consumption}
+        \]
+        \item Physical links also expose \texttt{QBER} and \texttt{SNR}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 9
+\begin{frame}[shrink=10]{GS QKD 015 Workflows \& Notifications}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{1. Asynchronous Notifications (No Polling):}
+      \begin{itemize}
+        \item \textbf{Apps:} \texttt{application\_new}, \texttt{qos\_update}, \texttt{disconnected}.
+        \item \textbf{Interfaces:} \texttt{interface\_new}, \texttt{down}, \texttt{out}.
+        \item \textbf{Links:} \texttt{link\_down}, \texttt{perf\_update}, \texttt{overloaded}.
+      \end{itemize}
+      \pause
+      \vspace{0.15cm}
+      \textbf{2. Centralized Application Registration:}
+      \begin{itemize}
+        \item App A \& App B only know their local KMEs.
+        \item Both nodes notify the controller (\texttt{application\_new}).
+        \item Controller matches the pair, generates a unique \texttt{app\_id}, and pushes QoS config to both nodes.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \pause
+      \textbf{3. Physical vs. Virtual Link Creation:}
+      \begin{itemize}
+        \item \textbf{\texttt{PHYS}:} Controller pairs free compatible interfaces and requests a lightpath from the optical controller (\textbf{SD-ONC}).
+        \item \textbf{\texttt{VIRT} fallback:} Computes a multi-hop relay path on the QKD graph $G=(V,E)$ (nodes, existing links); $\mathcal{P}_{AB}$ = paths $p \subseteq E$ from $A$ to $B$. Example (ours, not in the standard):
+        \[
+          w_l = \frac{1}{\text{ESKR}_l}, \qquad C(p) = \sum_{l \in p} w_l,
+        \]
+        \[
+          p^* = \operatorname*{arg\,min}_{\substack{p \in \mathcal{P}_{AB}\\ \min_{l \in p} \text{ESKR}_l \ge r}} C(p).
+        \]
+        \item Configures intermediate nodes in relay mode and reserves \texttt{virt\_bandwidth} to prevent congestion.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 10
+\begin{frame}{Security, Protocols \& Bridge to GS QKD 018}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{exampleblock}{Protocols \& Security Invariant (015)}
+        \begin{itemize}
+          \item \textbf{NETCONF} (transactional, SSH/TLS, XML) or \textbf{RESTCONF} (HTTP CRUD, JSON/XML).
+          \item \textbf{Key isolation:} Key material \textbf{never leaves the node perimeter} and never reaches the controller.
+          \item New sites bootstrap via pre-shared secret/identity, then switch to QKD keys.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \pause
+      \begin{alertblock}{Three Problems Left Open by 015}
+        \begin{enumerate}
+          \item \textbf{Multi-domain / multi-vendor:} Operators run multiple QKD domains, each under its own controller.
+          \item \textbf{Separate OTN:} Client SAEs often reside in an Optical Transport Network (\textbf{OTN}) with a different controller.
+          \item \textbf{Unified orchestration:} Operators need one end-to-end management plane.
+        \end{enumerate}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \pause
+  \vspace{0.25cm}
+  \centering
+  \textbf{\color{NavyPrimary}$\Longrightarrow$ Solving these three gaps is the exact purpose of ETSI GS QKD 018.}
+\end{frame}
+
+% ==============================================================================
+% PART III: ETSI GS QKD 018
+% ==============================================================================
+\section[QKD 018]{Part III: ETSI GS QKD 018}
+
+% SLIDE 11
+\begin{frame}{GS QKD 018: Reference Scenario \& Definitions}
+  \begin{block}{Full SDN-QKD Hierarchy}
+    \centering
+    \resizebox{\linewidth}{!}{\textbf{SDN Orchestrator} $\;\xrightarrow{\text{\textbf{GS QKD 018 (NBI)}}}\;$ \textbf{QKD Controller} $\;\xrightarrow{\text{GS QKD 015 (SBI)}}\;$ \textbf{SD-QKD Node (KME)} $\;\xrightarrow{\text{004/014}}\;$ \textbf{OTN Node (SAE)}}
+  \end{block}
+  \pause
+  \vspace{0.15cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item \textbf{GS QKD 018 (V1.1.1, April 2022):} Vendor-independent orchestration interface (\textbf{Northbound Interface} of the QKD controller).
+        \item \textbf{Client/Server roles:} Orchestrator acts as \textbf{client}; QKD controller acts as \textbf{server}.
+        \item \textbf{Two levels:} in 015 the controller \emph{realises} \texttt{PHYS}/\texttt{VIRT} links in one domain; in 018 the orchestrator \emph{requests} service links and \emph{chooses} among candidate paths.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \pause
+      \begin{exampleblock}{Key Definitions}
+        \begin{itemize}
+          \item \textbf{SDN Orchestration:} Automated multi-domain coordination to establish/release end-to-end services.
+          \item \textbf{Service Link:} Logical key association between two QKD nodes, seen by the orchestrator as a single entity; the controllers realise it via 015 (physical links or key relay), one per domain.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 12
+\begin{frame}[shrink=8]{QKD + OTN Use Case \& Orchestrator Functions}
+  \begin{itemize}
+    \item \textbf{Why separate QKD and OTN?} High-power classical optical signals disturb single-photon channels, and reachable distances differ sharply. Keeping them separate gives isolation and performance, but splits control across two controllers.
+  \end{itemize}
+  \pause
+  \vspace{0.1cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Three Core Coordination Problems Solved}
+        \begin{enumerate}
+          \item \textbf{Address Matching:} Pairs the OTN node (SAE) with its co-located QKD node (KME) inside the same security perimeter.
+          \item \textbf{End-to-End Provisioning:} Translates customer requests across domains and coordinates paths.
+          \item \textbf{Unified Management:} Collects topology, key inventory, and FCAPS using existing operator tools (UC4).
+        \end{enumerate}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \pause
+      \textbf{Required Orchestrator Functions (\S 4.2):}
+      \begin{itemize}
+        \item Translate service requests into domain configs \& SAE allocation.
+        \item Establish, modify, and release inter-domain services.
+        \item Compute multi-domain paths under operator constraints.
+        \item Maintain an abstract view of each domain's nodes and links.
+        \item Monitor key resources and FCAPS notifications.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 13
+\begin{frame}[shrink=8]{Information Model (Clause 5) \& Admissibility}
+  \textbf{Five Functional Information Blocks:}
+  \begin{enumerate}
+    \item \textbf{Topology Discovery (\S 5.1):} Abstract view of nodes, interfaces, physical links, and service links (proactive queries or reactive updates).
+    \item \textbf{Network Status \& Inventory (\S 5.2):} Node/link status, physical performance, key rates (\texttt{SKR}, \texttt{ESKR}), and failure restoration policies.
+    \item \textbf{End-to-End Service Status (\S 5.3):} Active external applications, endpoints, and serving service links.
+    \pause
+    \item \textbf{Provisioning with Path Computation (\S 5.4):} Iterative candidate-path loop between orchestrator and controller.
+    \item \textbf{Notifications (\S 5.5):} Configurable thresholds on \texttt{QBER}, \texttt{SKR}, \texttt{ESKR}; alerts for node status, deployed apps, and service links.
+  \end{enumerate}
+  \pause
+  \vspace{0.15cm}
+  \begin{exampleblock}{Multi-Hop Bottleneck Admissibility Rule}
+    Same constraint as for 015 virtual links, now evaluated by the orchestrator on the exposed \texttt{ESKR}, because every hop along a relay path $p$ spends $r$ bit/s of local key:
+    \[
+      p \text{ admissible} \iff \min_{l \in p} \text{ESKR}_l \ge r
+    \]
+  \end{exampleblock}
+\end{frame}
+
+% SLIDE 14
+\begin{frame}{YANG Modules (1/2): \texttt{topology} \& \texttt{inventory}}
+  \textbf{Modular Chain:} \texttt{topology} (skeleton) $\to$ \texttt{inventory} (state via \texttt{augment}) $\to$ \texttt{connectivity} (operations). Imports 015 types directly.
+  \pause
+  \vspace{0.1cm}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{block}{\texttt{etsi-qkd-sdn-topology} (\texttt{qkdnw-tplg})}
+        \begin{itemize}
+          \item Single root container \texttt{qkd\_network} for the entire domain: graph $G_i = (V_i, E_{\text{phys}} \cup E_{\text{svc}})$ with \texttt{leafref} endpoints.
+          \item Orchestrator composes multi-domain graph via border links $E_{\text{inter}}$:
+          \[
+            G = \Big(\bigcup_i V_i,\; \bigcup_i E_i \cup E_{\text{inter}}\Big)
+          \]
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \pause
+      \textbf{\texttt{etsi-qkd-sdn-inventory} (\texttt{qkdnw-invt}):}\\
+      Augments \texttt{topology} without duplicating structure:
+      \vspace{0.1cm}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.15}
+      \begin{tabular}{>{\ttfamily}l p{4.4cm}}
+        \toprule
+        \textrm{\textbf{Element}} & \textbf{Augmented Leaves} \\
+        \midrule
+        qkdn & \texttt{version}, \texttt{capabilities}, \texttt{KME\_ip\_port} (for QKD 014), \texttt{status} \\
+        qkdi & \texttt{role\_support}, \texttt{model}, \texttt{att\_point}, \texttt{status} \\
+        phys\_link & \texttt{enable}, \texttt{wavelength}, \texttt{skr}, \texttt{eskr}, \texttt{QBER}, \texttt{SNR} \\
+        svc\_link & \texttt{bandwidth}, \texttt{path\_restoration} (\texttt{AUTO}/\texttt{MANUAL}, \texttt{hold\_off\_time}) \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 15
+\begin{frame}{YANG Modules (2/2): \texttt{connectivity} \& RPCs}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \textbf{The Three 018 Modules:}
+      \vspace{0.1cm}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.25}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{>{\bfseries}l l}
+        \toprule
+        Module & Question Answered \\
+        \midrule
+        \texttt{topology} & What does the network look like? \\
+        \texttt{inventory} & How many resources, in what state? \\
+        \texttt{connectivity} & How do I serve an app end-to-end? \\
+        \bottomrule
+      \end{tabular}%
+      }
+      \pause
+      \vspace{0.2cm}
+      \begin{exampleblock}{Division of Labor}
+        The \textbf{controller} knows its domain and \emph{proposes} ranked candidate paths; the \textbf{orchestrator} holds the global view and \emph{decides}.
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \pause
+      \begin{block}{\texttt{etsi-qkd-sdn-connectivity} (\texttt{qkdnw-conn})}
+        Manages \texttt{qkd\_app}, \texttt{include\_nodes}/\texttt{exclude\_nodes} constraints, ranked \texttt{candidate\_paths}, and \texttt{deploy\_path} via \textbf{6 RPCs}:
+        {\scriptsize
+        \begin{enumerate}
+          \item \texttt{app-registration}
+          \item \texttt{create-service-link-id-for-app}
+          \item \texttt{create-candidate-paths-per-service-link-for-app}
+          \item \texttt{update-candidate-paths-per-service-link-for-app}
+          \item \texttt{deploy-a-candidate-path-per-service-link-for-app}
+          \item \texttt{delete-deployed-path-per-service-link-for-app}
+        \end{enumerate}}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 16
+\begin{frame}[shrink=8]{Multi-Domain Provisioning Workflow (\S 6.2)}
+  \textbf{Coordinating QKD and OTN Controllers (which do not talk directly):}
+  \vspace{0.1cm}
+  \begin{enumerate}
+    \item \textbf{Service Request:} Administrator requests an encrypted service from the Orchestrator, specifying OTN SAEs and QoS.
+    \item \textbf{Address Matching:} Orchestrator maps each OTN node to its co-located QKD node using \texttt{topology} and \texttt{inventory} (\texttt{KME\_ip\_port}).
+    \item \textbf{Candidate Path Request:} Orchestrator asks the QKD controller to create a service link and compute paths under \texttt{include}/\texttt{exclude} constraints.
+    \pause
+    \item \textbf{Negotiation Loop:} QKD controller assigns \texttt{svc\_link\_id} and returns ranked candidate paths \emph{(repeatable with new constraints)}.
+    \item \textbf{Deployment \& Key Relay:} Orchestrator selects \texttt{path\_id} and requests deployment; QKD nodes generate and relay keys until both endpoints are ready.
+    \item \textbf{Activation:} Orchestrator provisions \texttt{qkd\_app} (\texttt{sdqkdn\_application\_deployed}) and notifies the OTN controller so OTN nodes start fetching keys.
+  \end{enumerate}
+  \pause
+  \vspace{0.1cm}
+  \begin{block}{Multi-Domain QKD Generalization}
+    Across multiple QKD domains, the orchestrator repeats Steps 3--5 per domain along the inter-domain path, stitching segments at shared border nodes.
+  \end{block}
+\end{frame}
+
+% SLIDE 17
+\begin{frame}[shrink=3]{Transport Protocols \& Security Model}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{Transport (\S 8):}
+      \begin{itemize}
+        \item YANG 1.1 decoupled from transport: \textbf{NETCONF} or stateless \textbf{RESTCONF} (HTTP CRUD + JSON/XML).
+        \item Asynchronous notifications via event-stream subscriptions.
+      \end{itemize}
+      \vspace{0.1cm}
+      \begin{block}{RESTCONF API Examples}
+        \ttfamily\scriptsize
+        GET /restconf/data/\\
+        \ \ etsi-qkd-sdn-topology:qkd\_network\\[0.2cm]
+        POST /restconf/operations/\\
+        \ \ etsi-qkd-sdn-connectivity:\\
+        \ \ create-service-link-id-for-app
+      \end{block}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \pause
+      \begin{exampleblock}{Security Invariant (\S 7)}
+        \begin{itemize}
+          \item \textbf{QKD keys NEVER pass through the controller or orchestrator.}
+          \item YANG models expose only rates, states, and KME addresses.
+        \end{itemize}
+      \end{exampleblock}
+      \pause
+      \vspace{0.1cm}
+      \begin{alertblock}{Threat Boundary}
+        \begin{itemize}
+          \item Compromising the orchestrator enables \textbf{DoS or misrouting}, \emph{not} key eavesdropping.
+          \item Channel security (e.g., TLS under RESTCONF) is left to implementations.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 18
+\begin{frame}[shrink=10]{Classical vs. QKD Orchestration (ACTN)}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \textbf{Inherited from IETF ACTN (RFC 8453):}
+      \vspace{0.1cm}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{>{\bfseries}l l}
+        \toprule
+        ACTN & ETSI QKD Stack \\
+        \midrule
+        CNC & Admin / customer portal \\
+        MDSC & SDN Orchestrator \\
+        PNC & QKD Domain Controller \\
+        MPI / SBI & GS QKD 018 / GS QKD 015 \\
+        TE Bandwidth & SKR / ESKR \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.15cm}
+      {\scriptsize
+      \begin{itemize}
+        \item Same roles \& RESTCONF/YANG stack as ONF \textbf{TAPI}; sits below \textbf{NFV MANO}.
+        \item \textbf{ETSI TeraFlowSDN (Rel.\ 4)} integrates both classical and QKD control.
+      \end{itemize}}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \pause
+      \begin{alertblock}{Three Fundamental QKD Differences}
+        \begin{enumerate}
+          \item \textbf{Consumable, fluctuating resource:} Keys accumulate in finite buffers $K_l(t) \in [0, K_l^{\max}]$:
+          \[
+            \frac{dK_l}{dt} = \text{SKR}_l(t) - \sum_{a \in \mathcal{A}_l} r_a(t)
+          \]
+          Admissibility depends on \emph{history} and can drop mid-service without hardware failure.
+          \pause
+          \item \textbf{Trust enters routing:} Relay nodes see keys in clear (\texttt{include}/\texttt{exclude} exist, no trust metric).
+          \item \textbf{Missing abstraction:} ACTN defines \emph{white/grey/black} topology views; 018 exposes internal domain topology.
+        \end{enumerate}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 19
+\begin{frame}{Real-World Deployments: KOREN, Polimi \& MadQCI}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \begin{block}{SK Telecom (KOREN)}
+        {\scriptsize
+        \begin{itemize}
+          \item First commercial multi-vendor 018 testbed (2 operators, BB84 over 39--100 km).
+          \item Border nodes (Pangyo, Daejeon) host dual interconnected KMSs (\textbf{GS QKD 020}).
+          \item Extended 018 with Multi-Segment (\texttt{MS}) app type \& \texttt{app-registration-ms} RPC -- validating YANG \texttt{identity} extensibility.
+        \end{itemize}}
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \pause
+      \begin{exampleblock}{Politecnico di Milano}
+        {\scriptsize
+        \begin{itemize}
+          \item Vicario (2025): End-to-end open-source hierarchical prototype for metro networks.
+          \item \textbf{ONOS} domain controllers manage nodes via \textbf{GS QKD 015}.
+          \item Exposes \textbf{GS QKD 018 over RESTCONF} upward to a Python orchestrator aggregating multi-domain topology.
+        \end{itemize}}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \pause
+      \begin{alertblock}{MadQCI (Madrid)}
+        {\scriptsize
+        \begin{itemize}
+          \item Production multi-vendor QKD network ($>130\text{ km}$) integrated with live optical infrastructure.
+          \item \textbf{GS QKD 015} is mature and widely deployed for domain control.
+          \item \textbf{GS QKD 018} orchestration is still reported as \emph{work in progress}.
+        \end{itemize}}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 20
+\begin{frame}[shrink=12]{Limits, Open Research \& Conclusions}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{alertblock}{Current Limits of GS QKD 018}
+        \begin{itemize}
+          \item \textbf{Adoption:} 015 is production-ready; 018 remains mostly in testbeds and prototypes.
+          \item \textbf{QKD+QKD gap:} Normative focus is QKD+OTN; multi-operator QKD needs \texttt{MS} extensions + QKD 020.
+          \item \textbf{Instantaneous metrics:} \texttt{ESKR} ignores buffered keys $K_l(t)$ and dynamics.
+          \item \textbf{Confidentiality \& security:} No inter-domain topology hiding (ACTN levels) and unspecified channel protection.
+          \item \textbf{Non-standard routing:} Open algorithms aid innovation but reduce multi-vendor predictability.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \pause
+      \begin{exampleblock}{Key Takeaways}
+        \begin{itemize}
+          \item \textbf{002} proved QKD must be a network with KMS, QoS, and optical integration.
+          \item \textbf{015} abstracted the single domain into YANG-modeled SD-QKD nodes.
+          \item \textbf{018} elevated control to multi-domain orchestration while preserving the \textbf{key-isolation invariant}.
+          \item \textbf{Next frontier:} Privacy-preserving, buffer-aware, multi-operator QKD orchestration.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}
