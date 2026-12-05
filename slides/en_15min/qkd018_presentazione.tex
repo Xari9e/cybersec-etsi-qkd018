@@ -53,7 +53,6 @@
 \usepackage{booktabs,tabularx,array}
 \usepackage{listings}
 \usepackage{adjustbox}
-\usepackage{animate}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
@@ -150,7 +149,7 @@
         \begin{enumerate}
           \item \textbf{Context \& GS QKD 002} \textit{(Slides 2--3)} \\ Physical limits \& use cases
           \item \textbf{ETSI GS QKD 015} \textit{(Slides 4--11)} \\ Single-domain SDN control (SBI)
-          \item \textbf{ETSI GS QKD 018} \textit{(Slides 12--22)} \\ Multi-domain orchestration (NBI), ACTN, testbeds \& simulator demo
+          \item \textbf{ETSI GS QKD 018} \textit{(Slides 12--21)} \\ Multi-domain orchestration (NBI), ACTN \& testbeds
         \end{enumerate}
       \end{block}
     \end{column}
@@ -878,22 +877,5 @@
   \end{columns}
 \end{frame}
 
-
-% SLIDE 22: animated demo of the simulator (qkd_sim/Simulazione_2.py)
-% Frames captured from the running simulator, 0.4 s apart (sim_frames/).
-% The animation plays in Adobe Acrobat/Reader, Foxit, PDF-XChange and Okular;
-% other viewers show the first frame.
-\begin{frame}{Demo: Multi-Domain QKD Simulator (\texttt{qkd\_sim/Simulazione\_2.py})}
-  \vspace{-1ex}
-  \begin{center}
-    \animategraphics[autoplay,loop,controls,width=0.66\textwidth]{2.5}{sim_frames/f}{000}{059}
-  \end{center}
-  {\scriptsize
-  \textbf{Two domains} (Vendor X, Vendor Y), 015 controllers, 018 orchestrator; key path Roma $\to$ Milano.
-  \textbf{0--4\,s} normal service and 014 key delivery $\cdot$
-  \textbf{5\,s} Eve on L1, QBER $>11\%$ $\Rightarrow$ 018 reroutes via Bologna $\cdot$
-  \textbf{12\,s} fibre cut on L2 $\Rightarrow$ new path $\cdot$
-  \textbf{19\,s} network restored, primary path back.\par}
-\end{frame}
 
 \end{document}
