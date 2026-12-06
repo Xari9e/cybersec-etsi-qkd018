@@ -45,8 +45,3 @@ cd en_15min
 pdflatex qkd018_presentazione.tex ; pdflatex qkd018_presentazione.tex
 ```
 
-  `en_15min/main.tex` è la stessa versione nello stile grafico originale
-  (blu/teal) del file caricato.
-
-- `en_15min_overlay_96p/`: prima ricostruzione più lunga (96 pagine),
-  scartata; tenuta solo come riferimento.
