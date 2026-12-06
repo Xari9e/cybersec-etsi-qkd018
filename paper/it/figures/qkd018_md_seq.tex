@@ -1,0 +1,52 @@
+% Figura: multi-domain provisioning, sequence diagram (adapted from GS QKD 018, Fig. 2)
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+    st/.style={circle,draw,fill=white,inner sep=0.8pt,font=\tiny\bfseries},
+    wl/.style={fill=white,inner sep=1pt}]
+  \def\xA{0}\def\xO{3.2}\def\xP{6.6}\def\xQ{9.8}\def\xT{13.0}
+  \node[actor,minimum width=2.3cm] at (\xA,0) {Amministratore};
+  \node[actor,minimum width=2.3cm,fill=blue!8] at (\xO,0) {Orchestrator};
+  \node[actor,minimum width=2.3cm,fill=green!8] at (\xP,0) {Controller QKD\\dominio 1};
+  \node[actor,minimum width=2.3cm,fill=green!8] at (\xQ,0) {Controller QKD\\dominio 2};
+  \node[actor,minimum width=2.3cm,fill=orange!10] at (\xT,0) {Controller OTN};
+  \foreach \x in {\xA,\xO,\xP,\xQ,\xT} \draw[gray] (\x,-0.5) -- (\x,-11.3);
+
+  % 1. request
+  \draw[msg] (\xA,-1.1) -- node[above]{richiesta ($X$, $Z$, QoS)} (\xO,-1.1);
+  % 2. matching and route
+  \draw[msg] (\xO,-1.6) -- ++(0.4,0) -- ++(0,-0.4) -- (\xO,-2.0);
+  \node[right,align=left,wl] at (\xO+0.45,-1.8) {address matching,\\domini + bordo $B$};
+  % 3. one segment per domain (repeatable)
+  \draw[blue!60,rounded corners] (\xO-0.3,-2.6) rectangle (\xQ+0.3,-4.95);
+  \node[blue!60,anchor=south west,font=\scriptsize\itshape,wl] at (\xO-0.25,-2.55)
+       {ripetibile, con vincoli diversi};
+  \draw[msg] (\xO,-3.0) -- node[above]{service link $X$--$B$} (\xP,-3.0);
+  \draw[ret] (\xP,-3.5) -- node[above]{cammini candidati} (\xO,-3.5);
+  \draw[msg] (\xO,-4.1) -- node[above,wl]{service link $B$--$Z$} (\xQ,-4.1);
+  \draw[ret] (\xQ,-4.6) -- node[above,wl]{cammini candidati} (\xO,-4.6);
+  % 4. deployment and key relay
+  \draw[msg] (\xO,-5.5) -- node[above]{deploy cammino} (\xP,-5.5);
+  \draw[msg] (\xO,-6.0) -- node[above,wl,pos=0.75]{deploy cammino} (\xQ,-6.0);
+  \draw[msg] (\xP,-6.4) -- ++(0.4,0) -- ++(0,-0.4) -- (\xP,-6.8);
+  \node[right] at (\xP+0.45,-6.6) {key relay};
+  \draw[msg] (\xQ,-6.4) -- ++(0.4,0) -- ++(0,-0.4) -- (\xQ,-6.8);
+  \node[right] at (\xQ+0.45,-6.6) {key relay};
+  % 5. handover at the border node
+  \node[draw,rounded corners,fill=yellow!12,align=center,minimum width=5cm]
+       at ({(\xP+\xQ)/2},-7.55)
+       {handover della chiave nel nodo di bordo $B$ (KMS--KMS)\\non specificato dalla 018 (es.\ GS QKD 020)};
+  \draw[ret] (\xP,-8.5) -- node[above]{chiavi pronte} (\xO,-8.5);
+  \draw[ret] (\xQ,-8.9) -- node[above,wl,pos=0.25]{chiavi pronte} (\xO,-8.9);
+  % 6. activation
+  \draw[msg] (\xO,-9.7) -- node[above]{provisioning applicazione} (\xP,-9.7);
+  \draw[msg] (\xO,-10.1) -- node[above,wl,pos=0.75]{provisioning applicazione} (\xQ,-10.1);
+  \draw[msg] (\xO,-10.9) -- node[above,wl]{i nodi OTN in $X$, $Z$ possono prelevare le chiavi} (\xT,-10.9);
+
+  % step numbers (same as in the text)
+  \foreach \n/\y in {1/-1.1,2/-1.8,3/-3.0,4/-5.5,5/-7.55,6/-9.7}
+    \node[st] at (-1.55,\y) {\n};
+\end{tikzpicture}
+\caption[Provisioning multi-dominio: sequenza]{Provisioning multi-dominio di un servizio QKD: il flusso della Fig.~\ref{fig:sd-seq} esteso a due domini QKD. $B$ è il nodo di bordo tra i due domini QKD; i numeri a sinistra sono i passi del testo. L'handover in $B$ e l'interazione con il controller OTN sono fuori dall'ambito della GS~QKD~018.}
+\label{fig:md-seq}
+\end{figure}

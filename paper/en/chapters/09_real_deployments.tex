@@ -18,7 +18,8 @@ modules but two interconnected KMSs, one per operator.
 When two SAEs belong to different networks, the orchestrator computes the
 end-to-end path with a \emph{path computation engine}, choosing \emph{in
 advance} the border node to traverse; each controller then creates its own
-service-link segment. To bind the segments the authors extend the model:
+service-link segment, as in the multi-domain workflow of
+§\ref{sec:multidomain}. To bind the segments the authors extend the model:
 they introduce a \emph{multi-segment} application type (\texttt{MS}), with
 an identifier \texttt{ms\_app\_id} shared across domains and
 \texttt{server\_ms\_info} and \texttt{client\_ms\_info} describing the

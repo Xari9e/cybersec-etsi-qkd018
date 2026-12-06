@@ -1,0 +1,61 @@
+% Figure: the three YANG modules of GS QKD 018 and the workflow steps they serve
+\begin{figure}[tbp]
+\centering
+\makebox[\textwidth][c]{% slightly wider than the text: overflow centred
+\begin{tikzpicture}[
+    mod/.style={draw,rounded corners,align=center,minimum width=4.6cm,
+                minimum height=1.5cm,font=\small},
+    stp/.style={draw,rounded corners,align=left,text width=4.4cm,
+                minimum height=8mm,font=\small,fill=gray!5},
+    st/.style={circle,draw,fill=white,inner sep=0.8pt,font=\tiny\bfseries},
+    rel/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+  % --- imported types from GS QKD 015 ---
+  \node[draw,rounded corners,fill=green!4,align=center,minimum width=4.6cm,
+        font=\small] (q015) at (-3.4,1.4)
+       {types from GS QKD 015\\{\scriptsize\ttfamily etsi-qkd-sdn-node,
+        etsi-qkd-node-types}};
+
+  % --- the three modules ---
+  \node[mod,fill=blue!8] (top) at (-3.4,-1.0)
+       {\textbf{topology}\\{\scriptsize\ttfamily etsi-qkd-sdn-topology}\\
+        {\scriptsize What does the network look like?}};
+  \node[mod,fill=teal!10] (inv) at (-3.4,-3.6)
+       {\textbf{inventory}\\{\scriptsize\ttfamily etsi-qkd-sdn-inventory}\\
+        {\scriptsize What is there, and in which state?}};
+  \node[mod,fill=violet!10] (con) at (-3.4,-6.2)
+       {\textbf{connectivity}\\{\scriptsize\ttfamily etsi-qkd-sdn-connectivity}\\
+        {\scriptsize How do I serve an application?}};
+
+  % relations between modules
+  \draw[->,thick] (q015) -- node[rel]{import} (top);
+  \draw[->,thick] (inv) -- node[rel]{augment} (top);
+  \draw[->,thick] (con.west) to[bend left=40]
+       node[rel,left=1pt]{leafref to service links} (top.west);
+
+  % --- workflow steps (single-domain provisioning) ---
+  \node[font=\small\bfseries] at (4.2,1.4) {Workflow (§\ref{sec:singledomain})};
+  \node[stp,dashed,text=gray] (s1) at (4.2,0.4)  {request (outside 018)};
+  \node[stp] (s2) at (4.2,-1.0) {address matching};
+  \node[stp] (s3) at (4.2,-2.6) {service link + candidate paths};
+  \node[stp] (s4) at (4.2,-4.2) {deploy the chosen path};
+  \node[stp] (s5) at (4.2,-5.8) {application provisioning,\\OTN told where the keys are};
+  \foreach \n in {1,...,5} \node[st] at ([xshift=3mm]s\n.east) {\n};
+
+  % which module serves which step
+  \draw[->,thick,blue!70]   (top.east) -- (s2.west);
+  \draw[->,thick,blue!70]   (top.east) -- (s3.west);
+  \draw[->,thick,teal!70!black]   (inv.east) -- (s2.west);
+  \draw[->,thick,teal!70!black]   (inv.east) -- (s3.west);
+  \draw[->,thick,teal!70!black]   (inv.east) -- (s5.west);
+  \draw[->,thick,violet!70!black] (con.east) -- (s3.west);
+  \draw[->,thick,violet!70!black] (con.east) -- (s4.west);
+  \draw[->,thick,violet!70!black] (con.east) -- (s5.west);
+\end{tikzpicture}}
+\caption[The three YANG modules of GS QKD 018]{The three YANG modules of
+GS~QKD~018 and the steps of the provisioning workflow they serve (colours
+follow the modules). The topology gives the nodes and links (steps 2, 3);
+the inventory adds location, available key and KME address (steps 2, 3,
+5); the connectivity module carries the RPCs that create the service link,
+compute and deploy the path and provision the application (steps 3--5).}
+\label{fig:yang-overview}
+\end{figure}

@@ -1,0 +1,51 @@
+% Figure: what the GS QKD 018 orchestrator sees and what stays hidden
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[
+    qn/.style={circle,draw,fill=green!8,minimum size=7mm,inner sep=0pt,font=\small}]
+  % --- regions ---
+  \fill[blue!4] (-6,0.9) rectangle (6.4,2.9);
+  \fill[gray!7] (-6,-3.6) rectangle (6.4,-1.1);
+  \node[anchor=north west,font=\scriptsize\bfseries,text=blue!50!black]
+       at (-6,2.9) {Seen by the orchestrator (GS QKD 018)};
+  \node[anchor=south west,font=\scriptsize\bfseries,text=gray!40!black]
+       at (-6,-3.6) {Hidden inside the domain (GS QKD 015)};
+
+  % --- visible part ---
+  \node[box,fill=blue!8,minimum width=3.2cm] (orch) at (-3.6,1.7)
+       {SDN orchestrator};
+  \node[qn] (a1) at (0.8,1.6) {$A$};
+  \node[qn] (b1) at (5.2,1.6) {$B$};
+  \draw[line width=2pt,green!50!black] (a1) -- node[above=3mm,font=\scriptsize,text=black]
+       {service link: bandwidth, available key (ESKR)} (b1);
+
+  % --- controller ---
+  \node[box,fill=green!8,minimum width=3.2cm] (ctrl) at (-3.6,-0.1)
+       {SDN controller\\QKD domain};
+  \draw[<->,very thick,red!70!black] (orch) -- node[lbl]{018} (ctrl);
+
+  % --- hidden part ---
+  \node[qn] (a2) at (0.8,-2.0) {$A$};
+  \node[qn] (r1) at (2.27,-2.0) {$R_1$};
+  \node[qn] (r2) at (3.73,-2.0) {$R_2$};
+  \node[qn] (b2) at (5.2,-2.0) {$B$};
+  \draw[thick] (a2) -- (r1) -- (r2) -- (b2);
+  \draw[->,dashed] (a2) to[bend right=28]
+       node[below,font=\scriptsize]{key relay, hop by hop} (b2);
+  \node[font=\scriptsize,align=center] at (-3.6,-2.2)
+       {QKD modules and their parameters\\physical and virtual links\\
+        key material (never leaves the nodes)};
+  \draw[<->,thick] (ctrl.east) -- node[lbl]{015} (a2.north west);
+
+  % --- mapping between the two views ---
+  \draw[densely dotted,gray] (a1) -- (a2);
+  \draw[densely dotted,gray] (b1) -- (b2);
+\end{tikzpicture}
+\caption[What the orchestrator sees]{What GS~QKD~018 exposes. The
+orchestrator sees the endpoints $A$ and $B$ joined by a single service
+link, with its bandwidth and available key. How the controller realises it
+(intermediate trusted nodes $R_1$, $R_2$, hop-by-hop key relay, module
+parameters) stays inside the domain, and the key material never leaves the
+nodes.}
+\label{fig:visibility}
+\end{figure}

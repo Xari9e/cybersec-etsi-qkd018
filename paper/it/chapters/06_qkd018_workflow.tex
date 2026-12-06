@@ -1,0 +1,105 @@
+% =====================================================================
+\subsection{Workflow di provisioning}
+\label{sec:workflow}
+% =====================================================================
+
+La clausola 6 della GS~QKD~018, \emph{Sequence diagrams and workflows}~\cite{qkd018},
+lega le informazioni al ciclo di vita del servizio. Quando la
+rete QKD viene introdotta, l'orchestrator ne acquisisce la topologia
+(§5.1); durante l'esercizio riceve, su richiesta o periodicamente, stato e
+inventario (§5.2); dopo l'attivazione di un servizio ne monitora lo stato
+(§5.3); in ogni momento riceve notifiche (§5.5).
+
+Resta da vedere come un servizio QKD venga effettivamente erogato tramite
+l'orchestrator. Seguiamo prima il caso a dominio singolo descritto nella
+§6.2 dello standard, poi lo estendiamo a più domini QKD; i moduli YANG che
+realizzano ciascun passo sono l'oggetto della §\ref{sec:yang018}.
+
+% ---------------------------------------------------------------------
+\subsubsection{Provisioning a dominio singolo}
+\label{sec:singledomain}
+% ---------------------------------------------------------------------
+
+Qui ``dominio singolo'' significa un solo dominio \emph{QKD}, il caso (a)
+della Fig.~\ref{fig:example}. Il servizio coinvolge comunque la OTN, un
+secondo dominio con il proprio controller, e i due controller non parlano
+tra loro: l'orchestrator serve a legare la rete QKD alla rete che deve
+proteggere. Il workflow è quello di~\cite[§6.2]{qkd018}
+(Fig.~\ref{fig:sd-seq}).
+
+\begin{enumerate}
+  \item \textbf{Richiesta.} L'amministratore chiede all'orchestrator un
+        servizio di chiave tra i SAE nei nodi OTN di $X$ e $Y$, con la sua
+        QoS (per esempio il tasso di chiave).
+  \item \textbf{Address matching.} L'orchestrator individua i controller
+        coinvolti e associa ogni nodo OTN al nodo QKD dello stesso sito.
+        Conosce già i nodi QKD, grazie a topologia e inventario esposti dal
+        controller QKD.
+  \item \textbf{Service link e cammini candidati.} Chiede al controller QKD
+        di creare un service link $X$--$Y$ e di calcolare i cammini, con i
+        vincoli desiderati. Il controller assegna un \texttt{svc\_link\_id}
+        e risponde con i cammini candidati, con una priorità per ciascuno;
+        la richiesta può ripetersi con vincoli diversi.
+  \item \textbf{Deploy.} L'orchestrator sceglie un cammino e ne chiede il
+        deploy. I nodi generano chiavi e le inoltrano hop per hop lungo il
+        cammino (GS~QKD~015) finché i due estremi sono pronti.
+  \item \textbf{Attivazione.} Ricevuta la conferma, l'orchestrator registra
+        l'applicazione sul service link e avvisa il controller OTN che i
+        suoi nodi in $X$ e $Y$ possono prelevare le chiavi dai KME del
+        proprio sito (GS~QKD~004/014).
+\end{enumerate}
+Si noti il parallelo con il workflow del link virtuale della 015: lì il
+controller calcolava e configurava il cammino da solo, qui \emph{propone}
+i cammini e attende la scelta dell'orchestrator. La Fig.~\ref{fig:sd-map}
+mostra gli stessi passi sulla mappa a blocchi.
+
+\input{figures/qkd018_sd_seq}
+\input{figures/qkd018_sd_map}
+
+% ---------------------------------------------------------------------
+\subsubsection{Provisioning multi-dominio}
+\label{sec:multidomain}
+% ---------------------------------------------------------------------
+
+Si prenda ora il caso (b) della Fig.~\ref{fig:example}: i siti OTN $X$ e
+$Z$ sono serviti da due domini QKD di vendor diversi, ciascuno con il
+proprio controller, che si incontrano in un nodo di bordo $B$. Nessuno dei
+due controller vede l'altro dominio, quindi l'orchestrator deve anche
+unire i pezzi. Il flusso estende quello a dominio singolo
+(Fig.~\ref{fig:md-seq}): i passi 3 e 4 si ripetono in ciascun dominio e
+compare un passo nuovo, l'handover nel nodo di bordo.
+
+\begin{enumerate}
+  \item \textbf{Richiesta.} L'amministratore chiede all'orchestrator un
+        servizio di chiave tra i SAE in $X$ e $Z$, con la sua QoS (per
+        esempio il tasso di chiave).
+  \item \textbf{Matching e instradamento.} L'orchestrator associa ogni nodo
+        OTN al nodo QKD dello stesso sito (\emph{address matching}). Poi,
+        sulla propria vista multi-dominio, sceglie il percorso end-to-end:
+        quali domini attraversare e attraverso quale nodo di bordo.
+  \item \textbf{Un segmento per dominio.} Chiede a ciascun controller un
+        service link sul proprio segmento ($X$--$B$ e $B$--$Z$), con vincoli
+        tali che entrambi i segmenti terminino su $B$ con banda compatibile.
+        Ogni controller risponde con i cammini candidati dentro il proprio
+        dominio; la richiesta può ripetersi con vincoli diversi.
+  \item \textbf{Deploy.} L'orchestrator sceglie un cammino per dominio e ne
+        chiede il deploy. Dentro ciascun dominio i nodi generano chiavi e le
+        inoltrano hop per hop (GS~QKD~015) finché i due estremi del segmento
+        sono pronti.
+  \item \textbf{Handover nel nodo di bordo.} In $B$ la chiave deve passare
+        dal KMS del dominio~1 al KMS del dominio~2. La GS~QKD~018 non
+        specifica questo passo: nel deployment KOREN~\cite{sim2023} si usa
+        l'interfaccia KMS--KMS della GS~QKD~020~\cite{qkd020} e
+        un'estensione del modello 018 (§\ref{sec:sim}).
+  \item \textbf{Attivazione.} L'orchestrator registra l'applicazione su
+        entrambi i segmenti e avvisa il controller OTN che i suoi nodi in
+        $X$ e $Z$ possono prelevare le chiavi dai KME del proprio sito
+        (GS~QKD~004/014).
+\end{enumerate}
+I controller continuano a calcolare e configurare dentro i propri domini;
+l'orchestrator si limita a scegliere tra le loro proposte e a legare i
+segmenti. La Fig.~\ref{fig:md-map} mostra gli stessi passi sulla mappa a
+blocchi, con il percorso effettivamente seguito dalla chiave.
+
+\input{figures/qkd018_md_seq}
+\input{figures/qkd018_md_map}

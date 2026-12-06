@@ -1,0 +1,41 @@
+% Figura: single-domain provisioning, sequence diagram (adapted from GS QKD 018, Fig. 2)
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+    st/.style={circle,draw,fill=white,inner sep=0.8pt,font=\tiny\bfseries},
+    wl/.style={fill=white,inner sep=1pt}]
+  \def\xA{0}\def\xO{3.8}\def\xQ{8.2}\def\xT{12.6}
+  \node[actor,minimum width=2.3cm] at (\xA,0) {Amministratore};
+  \node[actor,minimum width=2.3cm,fill=blue!8] at (\xO,0) {Orchestrator};
+  \node[actor,minimum width=2.3cm,fill=green!8] at (\xQ,0) {Controller QKD};
+  \node[actor,minimum width=2.3cm,fill=orange!10] at (\xT,0) {Controller OTN};
+  \foreach \x in {\xA,\xO,\xQ,\xT} \draw[gray] (\x,-0.5) -- (\x,-9.0);
+
+  % 1. request
+  \draw[msg] (\xA,-1.1) -- node[above]{richiesta ($X$, $Y$, QoS)} (\xO,-1.1);
+  % 2. address matching
+  \draw[msg] (\xO,-1.6) -- ++(0.4,0) -- ++(0,-0.4) -- (\xO,-2.0);
+  \node[right,align=left] at (\xO+0.45,-1.8) {address matching\\nodo OTN $\leftrightarrow$ nodo QKD};
+  % 3. service link and candidate paths (repeatable)
+  \draw[blue!60,rounded corners] (\xO-0.3,-2.6) rectangle (\xQ+0.3,-3.9);
+  \node[blue!60,anchor=south west,font=\scriptsize\itshape,wl] at (\xO-0.25,-2.55)
+       {ripetibile, con vincoli diversi};
+  \draw[msg] (\xO,-3.0) -- node[above]{service link $X$--$Y$ + vincoli} (\xQ,-3.0);
+  \draw[ret] (\xQ,-3.6) -- node[above]{cammini candidati (con priorità)} (\xO,-3.6);
+  % 4. deployment and key relay
+  \draw[msg] (\xO,-4.6) -- node[above]{deploy del cammino scelto} (\xQ,-4.6);
+  \draw[msg] (\xQ,-5.0) -- ++(0.4,0) -- ++(0,-0.4) -- (\xQ,-5.4);
+  \node[right,align=left] at (\xQ+0.45,-5.2) {key relay lungo\\il cammino (015)};
+  \draw[ret] (\xQ,-6.1) -- node[above]{chiavi pronte} (\xO,-6.1);
+  % 5. activation
+  \draw[msg] (\xO,-6.9) -- node[above]{provisioning dell'applicazione} (\xQ,-6.9);
+  \draw[ret] (\xQ,-7.6) -- node[above]{applicazione attivata} (\xO,-7.6);
+  \draw[msg] (\xO,-8.6) -- node[above,wl]{i nodi OTN in $X$, $Y$ possono prelevare le chiavi} (\xT,-8.6);
+
+  % step numbers (same as in the text)
+  \foreach \n/\y in {1/-1.1,2/-1.8,3/-3.0,4/-4.6,5/-6.9}
+    \node[st] at (-1.55,\y) {\n};
+\end{tikzpicture}
+\caption[Provisioning a dominio singolo: sequenza]{Provisioning a dominio singolo di un servizio QKD attraverso una rete QKD e una OTN (semplificato da~\cite[§6.2, Fig.~2]{qkd018}). I numeri a sinistra sono i passi del testo. L'interazione con il controller OTN è fuori dall'ambito della specifica.}
+\label{fig:sd-seq}
+\end{figure}

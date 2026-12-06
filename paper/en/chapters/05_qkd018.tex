@@ -3,13 +3,22 @@
 \label{sec:qkd018}
 % =====================================================================
 
+UC4 (§\ref{sec:qkd002}) asks for more than a QKD network next to the
+optical one: the operator must be able to \emph{manage} it with the same
+tools it already uses for its transport network. GS~QKD~018 is the
+standard that makes this possible.
+
 GS~QKD~018 (V1.1.1, April 2022)~\cite{qkd018} defines the
 \emph{orchestration interface} between an SDN orchestrator and the SDN
 controller of a QKD network. The controller acts as \emph{server}, the
-orchestrator as \emph{client}; the information model is expressed in YANG
-and is vendor-independent. In SDN terms it is the \emph{northbound
-interface} of the QKD controller, i.e.\ the exact complement of
-GS~QKD~015. The overall hierarchy becomes:
+orchestrator as \emph{client}. Since the operator wants to adopt QKD
+orchestration without changing its whole infrastructure, the information
+model is written in YANG~\cite{rfc7950}, a data modelling language already
+widely used in classical networks; being a standard language, it also
+makes the model vendor-independent. In SDN terms GS~QKD~018 is the
+\emph{northbound interface} of the QKD controller, i.e.\ the exact
+complement of GS~QKD~015, which is its southbound interface. The overall
+hierarchy becomes:
 \begin{center}
 \small
 orchestrator $\xrightarrow{\text{QKD 018}}$ controller
@@ -17,7 +26,19 @@ $\xrightarrow{\text{QKD 015}}$ SDN agent / SD-QKD node
 $\xrightarrow{\text{QKD 004/014}}$ SAE.
 \end{center}
 The two specifications therefore work at different levels and should not
-be put on the same footing. GS~QKD~015 governs \emph{one} domain: it is the
+be put on the same footing. To see how, we first need a clear notion of
+domain.
+
+\begin{definition}[Domain]
+A \emph{domain} is the portion of network managed by a single SDN
+controller. Its boundaries are usually set by technology (e.g.\ a QKD
+network and an optical transport network), by the equipment vendor (two
+QKD networks from different manufacturers) or by administration (different
+operators or organisational units). These criteria can combine, but
+domains never overlap: each node belongs to exactly one domain.
+\end{definition}
+
+GS~QKD~015 governs \emph{one} domain: it is the
 interface between the controller and the SD-QKD nodes, and the controller
 uses it to create and configure links, physical or virtual (key relay).
 GS~QKD~018 sits one level above: it is the interface between the
@@ -75,11 +96,20 @@ crosses several domains the orchestrator composes several service links,
 one per domain.
 \end{definition}
 
-\input{figures/scenario_018}
+The service link is the abstraction on which the whole standard rests.
+Fig.~\ref{fig:visibility} shows what the orchestrator sees and what stays
+hidden inside the domain; Fig.~\ref{fig:example} applies it to UC4, in the
+two cases treated in §\ref{sec:workflow}: endpoints in the same QKD domain
+and endpoints in two QKD domains that meet at a border node.
+
+\input{figures/qkd018_visibility}
+\input{figures/qkd018_example}
 
 % ---------------------------------------------------------------------
 \subsection{GS QKD 018 use cases}
 \label{sec:usecase018}
+
+\input{figures/scenario_018}
 
 The use case behind the standard (§4.1) takes up almost literally the
 backbone problem of GS~QKD~002. An operator introducing QKD can either let
