@@ -422,41 +422,104 @@
   \end{columns}
 \end{frame}
 
-% SLIDE 8
-\begin{frame}[shrink=8]{GS QKD 015 Node Model \& Planning Metrics}
+% SLIDE 8 (1/2): the etsi-qkd-sdn-node YANG tree shown on the node block map
+\begin{frame}{GS QKD 015 Node Model: the YANG Tree on the Node}
+  \begin{center}
+  \begin{adjustbox}{max width=\textwidth,max totalheight=0.76\textheight}
+  \begin{tikzpicture}[
+    comp/.style={draw,rounded corners,align=center,font=\scriptsize,minimum height=6mm},
+    small/.style={draw,circle,fill=green!12,minimum size=9mm,font=\scriptsize,align=center},
+    yang/.style={draw,rounded corners,align=left,font=\scriptsize\ttfamily,inner sep=3pt},
+    pin/.style={densely dotted,thick},
+    st/.style={circle,draw,fill=white,inner sep=0.8pt,font=\tiny\bfseries}]
+    \node[box,fill=blue!8,minimum width=4cm] (ctl) at (-0.6,4.4) {SDN controller (SD-QNC)};
+    \node[comp,fill=yellow!20,minimum width=1.4cm] (m1) at (-2.2,0) {QKD\\module 1};
+    \node[comp,fill=yellow!20,minimum width=1.4cm] (m2) at (-0.6,0) {QKD\\module 2};
+    \node[comp,fill=yellow!20,minimum width=1.4cm] (m3) at (1.0,0) {QKD\\module 3};
+    \node[comp,fill=green!12,minimum width=4.6cm] (kms) at (-0.6,1.0) {key manager (KMS, key store)};
+    \node[comp,fill=blue!6,minimum width=1.9cm] (agent) at (-1.95,2.0) {SDN agent};
+    \node[comp,fill=gray!10,minimum width=2.4cm] (app) at (0.75,2.0) {applications\\(QKD 004/014)};
+    \begin{scope}[on background layer]
+      \node[draw,dashed,rounded corners,fill=gray!3,inner sep=6pt,
+            fit=(m1)(m3)(kms)(agent)(app),
+            label={[font=\scriptsize\itshape]below:SD-QKD node (secure perimeter)}] (node) {};
+    \end{scope}
+    \node[small] (rc) at (4.0,0.0) {node\\C};
+    \node[small] (re) at (4.0,2.0) {node\\E};
+    \draw[thick] (m3.east) -- node[lbl,above]{PHYS} (rc);
+    \draw[thick,dotted,red!70!black] (kms.east) -- node[pos=0.35,font=\scriptsize,fill=white,inner sep=1pt]{VIRT} (re);
+    \draw[<->] (m1) -- (m1|-kms.south);
+    \draw[<->] (m2) -- (m2|-kms.south);
+    \draw[<->] (m3) -- (m3|-kms.south);
+    \draw[<->] (agent.south) -- (agent.south|-kms.north);
+    \draw[<->] (app.south) -- (app.south|-kms.north);
+    \draw[<->,dashed,blue!60!black] (agent.north) -- node[pos=0.5,right,font=\scriptsize,align=left]{015: reads/writes\\the \texttt{qkd\_node} tree} (agent.north|-ctl.south);
+    \node[yang,fill=blue!6,anchor=east,visible on=<1->] (y1) at (-3.7,3.0)
+      {+--rw qkd\_node\\
+       \ \ qkdn\_id, qkdn\_location\_id\\
+       \ \ qkdn\_status (ro)\\
+       \ \ qkdn\_capabilities:\\
+       \ \ \ \ link\_stats\_support,\\
+       \ \ \ \ key\_relay\_mode\_enable};
+    \draw[pin,visible on=<1->] (y1.east) -- (node.north west);
+    \node[yang,fill=yellow!20,anchor=east,visible on=<2->] (y2) at (-3.7,-0.4)
+      {+--rw qkd\_interfaces/\\
+       \ \ qkdi* [qkdi\_id]\\
+       \ \ \ \ qkdi\_model,\\
+       \ \ \ \ qkdi\_att\_point};
+    \draw[pin,visible on=<2->] (y2.east) -- (m1.west);
+    \node[yang,fill=red!6,anchor=west,visible on=<3->] (y3) at (5.4,1.0)
+      {+--rw qkd\_links/\\
+       \ \ qkd\_link* [qkdl\_id]\\
+       \ \ \ \ PHYS or VIRT\\
+       \ \ \ \ qkdl\_performance\\
+       \ \ \ \ \ \ (skr, eskr)};
+    % pins routed between nodes C and E, clear of the circles and labels
+    \coordinate (yj) at (3.3,1.0);
+    \path (kms.east) -- (re.center) coordinate[pos=0.6957] (yv);
+    \draw[pin,visible on=<3->] (y3.west) -- (yj) -- (3.3,0);
+    \draw[pin,visible on=<3->] (yj) -- (yv);
+    \node[yang,fill=gray!10,anchor=west,visible on=<4->] (y4) at (5.4,3.5)
+      {+--rw qkd\_applications/\\
+       \ \ qkd\_app* [app\_id]\\
+       \ \ \ \ app\_qos,\\
+       \ \ \ \ backing\_qkdl\_id*};
+    \draw[pin,visible on=<4->] (y4.west) -- (app.north east);
+    \node[st,visible on=<1->] at (-3.7,4.15) {1};
+    \node[st,visible on=<2->] at (-3.7,0.45) {2};
+    \node[st,visible on=<3->] at (5.4,2.1) {3};
+    \node[st,visible on=<4->] at (5.4,4.3) {4};
+  \end{tikzpicture}
+  \end{adjustbox}
+  \end{center}
+  \par\vspace{2pt}\centering{\small
+    \only<1>{(1) One \texttt{qkd\_node} tree per node, exposed by the SDN agent: identity, location, status, capabilities.}%
+    \only<2>{(2) Each QKD module becomes an interface \texttt{qkdi}: the controller pairs only compatible modules.}%
+    \only<3>{(3) Each key association link is a \texttt{qkd\_link} (\texttt{PHYS} or \texttt{VIRT}) with its \texttt{skr} and \texttt{eskr}.}%
+    \only<4>{(4) Each application that consumes keys is a \texttt{qkd\_app}, with its QoS and the links that back it.}}\par
+\end{frame}
+
+% SLIDE 8 (2/2)
+\begin{frame}{GS QKD 015: YANG Modules \& Planning Metrics}
+  \textbf{Modular Split:}
+  \begin{itemize}
+    \item \texttt{etsi-qkd-node-types} (reusable types) + \texttt{etsi-qkd-sdn-node} (node tree).
+  \end{itemize}
+  \pause
+  \vspace{0.3cm}
+  \textbf{Key Planning Metrics (\texttt{qkdl\_performance}):}
   \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
-      \begin{block}{\texttt{etsi-qkd-sdn-node} Structure}
-        \ttfamily\scriptsize
-        +--rw qkd\_node\\
-        \ \ +--rw qkdn\_id, qkdn\_location\_id\\
-        \ \ +--ro qkdn\_status\\
-        \ \ +--rw qkdn\_capabilities\\
-        \ \ |\ \ +--rw link\_stats\_support\\
-        \ \ |\ \ +--rw key\_relay\_mode\_enable\\
-        \ \ +--rw qkd\_applications/qkd\_app* [app\_id]\\
-        \ \ |\ \ +--rw app\_qos, backing\_qkdl\_id*\\
-        \ \ +--rw qkd\_interfaces/qkdi* [qkdi\_id]\\
-        \ \ |\ \ +--rw qkdi\_model, qkdi\_att\_point\\
-        \ \ +--rw qkd\_links/qkd\_link* [qkdl\_id]\\
-        \ \ \ \ +--rw qkdl\_performance (skr, eskr)
-      \end{block}
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      \pause
-      \textbf{Modular Split:}
-      \begin{itemize}
-        \item \texttt{etsi-qkd-node-types} (reusable types) + \texttt{etsi-qkd-sdn-node} (node tree).
-      \end{itemize}
-      \pause
-      \vspace{0.15cm}
-      \textbf{Key Planning Metrics (\texttt{qkdl\_performance}):}
+    \begin{column}{0.48\textwidth}
       \begin{itemize}
         \item \texttt{skr}: raw secret key generation rate (bit/s).
         \item \texttt{expected\_consumption}: sum of active app bandwidths:
         \[
           \text{expected\_consumption} = \sum_{a \in \mathcal{A}_l} b_a
         \]
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
         \item \texttt{eskr} (\emph{Effective Secret Key Rate}):
         \[
           \text{ESKR}_l \approx \text{SKR}_l - \text{expected\_consumption}
