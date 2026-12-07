@@ -45,3 +45,17 @@ cd en_15min
 pdflatex qkd018_presentazione.tex ; pdflatex qkd018_presentazione.tex
 ```
 
+
+- `en_15min/qkd018_presentazione_uc4_018.tex`: **la versione più recente**
+  della presentazione (6 dicembre 2026). Le parti I e II sono quelle del deck
+  da 15 minuti fino alla fine della GS QKD 015; segue la nuova Parte III
+  "UC4 & ETSI GS QKD 018" (UC4, domini, service link, provisioning
+  single-domain e multi-domain, moduli YANG di topologia, inventario e
+  connettività, deployment reali, conclusioni). 28 frame, 113 pagine con i
+  `\pause`, allineata al nuovo capitolo sulla 018 dei paper (commit 0eb862c)
+  → `en_15min/qkd018_presentazione_uc4_018.pdf`. Anche questo è un file unico:
+
+```
+cd en_15min
+pdflatex qkd018_presentazione_uc4_018.tex ; pdflatex qkd018_presentazione_uc4_018.tex
+```

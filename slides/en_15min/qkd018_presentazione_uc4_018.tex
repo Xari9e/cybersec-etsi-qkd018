@@ -1,0 +1,1296 @@
+% =====================================================================
+%  Presentation: parts I-II from the 15-minute deck (up to the end of 015),
+%  part III rebuilt from the papercut outline (UC4 + GS QKD 018). Local copy.
+%  ETSI GS QKD 018,
+%  SDN orchestration of multi-domain QKD networks.
+%  ---------------------------------------------------------------------
+%  Contents of the class deck (20 frames, with \pause), in the same
+%  Beamer style as the full slides (slides/en): Warsaw theme, 10pt
+%  (16:9 as in the original class deck, which was laid out for it).
+%  Single file, no figures or bibliography to compile:
+%      pdflatex qkd018_presentazione.tex  (twice, for the frame count)
+% =====================================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+% =====================================================================
+%  Slide preamble: classic Beamer theme (Warsaw), fonts, listings, TikZ
+% =====================================================================
+
+% ---------- Fonts and language ----------
+% pdfLaTeX: standard Latin Modern. XeLaTeX/LuaLaTeX: Cambria Math if installed.
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage{amsmath,amssymb}
+\else
+  \usefonttheme{professionalfonts}
+  \usepackage{fontspec}
+  \usepackage{amsmath,amssymb}
+  \usepackage{unicode-math}
+  \IfFontExistsTF{Cambria Math}
+    {\setmathfont{Cambria Math}}
+    {\setmathfont{Latin Modern Math}}
+\fi
+\usepackage[english]{babel}
+\usepackage{csquotes}
+
+% ---------- Classic theme ----------
+\usetheme{Warsaw}
+\setbeamertemplate{navigation symbols}{}
+% Split footline as in the theme, with the frame number on the right
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+  \begin{beamercolorbox}[wd=.5\paperwidth,ht=2.5ex,dp=1.125ex,leftskip=.3cm plus1fill,rightskip=.3cm]{author in head/foot}%
+    \usebeamerfont{author in head/foot}\insertshortauthor
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.5\paperwidth,ht=2.5ex,dp=1.125ex,leftskip=.3cm,rightskip=.3cm]{title in head/foot}%
+    \usebeamerfont{title in head/foot}\insertshorttitle\hfill\insertframenumber{} / \inserttotalframenumber
+  \end{beamercolorbox}}%
+  \vskip0pt}
+
+
+% ---------- Packages ----------
+\usepackage{booktabs,tabularx,array}
+\usepackage{listings}
+\usepackage{adjustbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% ---------- Listings (YANG, pyang trees, HTTP) ----------
+\lstdefinelanguage{yang}{
+  morekeywords={module,namespace,prefix,import,organization,contact,
+    description,revision,reference,yang-version,identity,base,typedef,type,
+    identityref,grouping,uses,container,list,key,leaf,leaf-list,config,
+    augment,rpc,input,output,notification,leafref,path,default,units,
+    must,when,enum,enumeration,mandatory},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]"
+}
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries,
+  frame=single,
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, upquote=true,
+  aboveskip=4pt, belowskip=4pt
+}
+
+% ---------- Common TikZ styles (as in the paper) ----------
+\tikzset{
+  >=Stealth,
+  box/.style={draw,rounded corners,minimum height=8mm,align=center,
+              font=\small},
+  lbl/.style={font=\scriptsize,midway,fill=white,inner sep=1pt},
+  actor/.style={draw,rounded corners,fill=gray!8,minimum width=2.4cm,
+                minimum height=7mm,align=center,font=\small},
+  msg/.style={->,thick},
+  ret/.style={->,dashed}
+}
+
+% Overlays inside TikZ: visible on=<2-> keeps the element in place but
+% invisible on earlier slides; alt=<n>{style}{other} changes style.
+\tikzset{
+  invisible/.style={opacity=0,text opacity=0},
+  visible on/.style={alt={#1{}{invisible}}},
+  alt/.code args={<#1>#2#3}{%
+    \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}}
+}
+
+% Paper TikZ figure scaled to the slide: \slidefig[max height]{file}
+\newcommand{\slidefig}[2][0.75\textheight]{%
+  \begin{center}
+    \begin{adjustbox}{max width=\textwidth,max totalheight=#1}
+      \input{figures/#2}
+    \end{adjustbox}
+  \end{center}}
+
+% Source note, bottom right
+\newcommand{\source}[1]{\vfill\hfill{\tiny #1}}
+
+% ---------- Colours used in the text, mapped onto the Warsaw palette ----------
+\definecolor{NavyPrimary}{rgb}{0.2,0.2,0.7}
+\colorlet{TealAccent}{green!45!black}
+\colorlet{CoralAlert}{red!80!black}
+\colorlet{SlateBg}{white}
+\colorlet{MutedGray}{gray}
+\colorlet{TextDark}{black}
+\setlength{\emergencystretch}{2em}
+
+\title[ETSI GS QKD 018]{SDN Orchestration of Multi-Domain QKD Networks}
+\subtitle{The ETSI GS QKD 018 Interface: From Use Cases (002) and Domain Control (015) to Multi-Domain Orchestration}
+\author[D.~Carro, F.~E.~Bucci]{Diego Carro \and Bucci Felice Elia}
+\institute[PoliTo]{Cybersecurity Course -- Quantum Engineering \\ Politecnico di Torino}
+\date{November 2026}
+
+\begin{document}
+
+% ==============================================================================
+% SLIDE 1: TITLE & ROADMAP
+% ==============================================================================
+\begin{frame}
+  \vspace{0.3cm}
+  \begin{beamercolorbox}[wd=\textwidth, sep=8pt, center, rounded=true, shadow=true]{title}
+    \usebeamerfont{title}\inserttitle\par
+    \vskip0.5em{\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}
+  \end{beamercolorbox}
+  \vspace{0.45cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Authors:} Diego Carro, Bucci Felice Elia\\[0.15cm]
+      \textbf{Course:} Cybersecurity -- Quantum Engineering\\[0.15cm]
+      \textbf{Institution:} Politecnico di Torino\\[0.15cm]
+      \textbf{Date:} November 2026
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Presentation Roadmap (15 min)}
+        \begin{enumerate}
+          \item \textbf{Context \& GS QKD 002} \textit{(Slides 2--3)} \\ Physical limits \& use cases
+          \item \textbf{ETSI GS QKD 015} \textit{(Slides 4--11)} \\ Single-domain SDN control (SBI)
+          \item \textbf{UC4 \& ETSI GS QKD 018} \\ Orchestration (NBI), provisioning, YANG modules \& testbeds
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% PART I: CONTEXT & ETSI GS QKD 002
+% ==============================================================================
+\section[QKD 002]{Part I: Context \& GS QKD 002}
+
+% SLIDE 2
+\begin{frame}{Physical Constraints \& Layered Architecture}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{Why QKD Requires Network Engineering:}
+      \begin{itemize}
+        \item \textbf{Exponential fiber loss:} $\eta = 10^{-\alpha L/10}$ ($\alpha \approx 0.2\text{ dB/km}$) limits direct links to $\sim 100\text{ km}$.
+        \item \textbf{Eavesdropping bound:}
+        \[
+          \text{QBER} = \frac{N_{\text{errors}}}{N_{\text{sifted}}} \quad (\lesssim 11\% \text{ for BB84})
+        \]
+        \item \textbf{Trusted-node key relay:} Node $B$ decrypts $c = K \oplus K_{AB}$ and forwards $c' = K \oplus K_{BC}$.
+        \item \textbf{Consumable resource:} Every hop spends $|K|$ bits of local key; $K$ is in clear inside $B$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \pause
+      \textbf{ITU-T Y.3800 Layered Architecture:}
+      \vspace{0.15cm}
+      \renewcommand{\arraystretch}{1.25}
+      \footnotesize
+      \begin{tabular}{>{\bfseries}l l}
+        \toprule
+        Layer & ETSI Interface \\
+        \midrule
+        Service (Apps / SAE) & QKD 004 / 014 \\
+        Management (FCAPS) & \textcolor{CoralAlert}{\textbf{QKD 018 (NBI)}} \\
+        Control (SDN Ctrl) & \textcolor{TealAccent}{\textbf{QKD 015 (SBI)}} \\
+        Key Mgmt (KME, KM) & Key store \& relay \\
+        Quantum (Modules) & QKD links \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.2cm}
+      \pause
+      \begin{exampleblock}{Key Abstraction}
+        Applications (\textbf{SAE}) request keys from local \textbf{KME}s via 004/014 and never see quantum hardware.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 3
+\begin{frame}{GS QKD 002: Cryptographic Role \& Use Cases}
+  \begin{itemize}
+    \item \textbf{Cryptographic primitive:} QKD only \emph{distributes keys} (a \emph{key-growing} mechanism needing pre-shared auth); encryption (AES/OTP) and MACs remain classical.
+    \item \textbf{Stack integration:} Consumable at \textbf{L2} (MACsec / line encryptor), \textbf{L3} (IPsec/IKE), \textbf{L4} (TLS), or \textbf{Application} layer.
+  \end{itemize}
+  \pause
+  \vspace{0.1cm}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{>{\bfseries}l l l}
+    \toprule
+    Use Case & Configuration & Networking Need Anticipated \\
+    \midrule
+    UC1 Backup & Point-to-point link + line encryptor & Standard key-encryptor interface \\
+    UC2 Enterprise Metro & Multiple links, central key server & \textbf{Per-application QoS} \\
+    UC3 Critical Infra (SCADA) & Railway WAN with key relay & \textbf{KMS, redundancy, central control} \\
+    UC4 Backbone Protection & Quantum channel in WDM ring ($<10\%$ loss) & \textbf{Optical coexistence \& integrated mgmt} \\
+    UC5 PON Access & Point-to-multipoint (1 OLT $\to$ 32--128 ONUs) & Shared key-generation capacity \\
+    UC6 Long-Haul & Moving trusted node (LEO satellite) & Trusted relay, channel redundancy \\
+    \bottomrule
+  \end{tabular}%
+  }
+  \pause
+  \vspace{0.15cm}
+  \begin{block}{Legacy of GS QKD 002 (2010)}
+    Proved that practical QKD is a \textbf{network}, not a single link: UC2 \& UC3 drove \textbf{GS QKD 015}; UC4 drove \textbf{GS QKD 018}.
+  \end{block}
+\end{frame}
+
+% ==============================================================================
+% PART II: ETSI GS QKD 015
+% ==============================================================================
+\section[QKD 015]{Part II: ETSI GS QKD 015}
+
+% SLIDE 4
+\begin{frame}{Why Software-Defined Control? (GS QKD 015)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Limits of Manual QKD Deployment}
+        \begin{itemize}
+          \item \textbf{Does not scale:} Every dark-fiber link is installed and tuned by hand.
+          \item \textbf{Stranded capacity:} Unused key rate on one link cannot be reallocated dynamically.
+          \item \textbf{Siloed operation:} Isolated from disaggregated, software-controlled optical networks.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \pause
+      \begin{exampleblock}{SD-QKD Goals (GS QKD 015 V2.1.1, 2022)}
+        \begin{itemize}
+          \item Defines the \textbf{Southbound Interface (SBI)} between the QKD SDN Controller (\textbf{SD-QNC}) and nodes.
+          \item Centralizes resource allocation and hides vendor-specific physics.
+          \item Coordinates quantum and classical channels.
+          \item \textbf{Direct link to 018:} GS QKD 018 YANG modules directly import 015 types.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 5
+\begin{frame}{Anatomy of an SD-QKD Network \& Node}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Bottom-Up Abstractions:}
+      \begin{enumerate}
+        \item \textbf{QKD Module $\to$ Interface (\texttt{qkdi}):}
+        \begin{itemize}
+          \item Switch-port analogy: hides hardware internals, exposes technology (DV/CV-QKD), model, wavelength, max attenuation, and optical port.
+          \item Enables controller to pair only compatible vendor modules.
+        \end{itemize}
+        \pause
+        \item \textbf{SD-QKD Node:}
+        \begin{itemize}
+          \item Aggregates one or more QKD modules inside a single physically \textbf{secure perimeter}.
+          \item Exposed as one network element to the \textbf{SD-QNC}.
+        \end{itemize}
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \pause
+      \begin{block}{Four Logical Components Inside a Node}
+        \begin{enumerate}
+          \item \textbf{QKD Modules:} Generate raw secret keys with remote peer modules.
+          \item \textbf{Key Manager (KMS / Key Store):} Aggregates, stores, relays keys, and tracks app QoS.
+          \item \textbf{Application Interface:} Key delivery API (\textbf{QKD 004 / 014}) at a known IP and port.
+          \item \textbf{SDN Agent:} Translates node state into a \textbf{YANG} model, receives configs, sends notifications.
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 6
+\begin{frame}{Key Association Links \& Application QoS}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Key Association Link (\texttt{qkd\_link})}
+        Logical key-sharing relationship between two remote SD-QKD nodes:
+        \begin{itemize}
+          \item \textbf{\texttt{PHYS} (Physical):} Direct quantum channel + classical channel between two nodes.
+          \item \textbf{\texttt{VIRT} (Virtual):} Multi-hop key relay across intermediate trusted nodes.
+          \item Configured hop-by-hop via \texttt{virt\_prev\_hop} and \texttt{virt\_next\_hop} on nodes with \texttt{key\_relay\_mode\_enable = true}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \pause
+      \begin{exampleblock}{QKD Applications (\texttt{qkd\_app})}
+        Any entity consuming keys from the node's KMS:
+        \begin{itemize}
+          \item \textbf{\texttt{CLIENT}:} External users, HSMs, line encryptors, security protocols.
+          \item \textbf{\texttt{INTERNAL}:} Network-internal tasks, including \textbf{virtual-link key relay} (\texttt{virt\_bandwidth}).
+          \item \textbf{QoS profile (\texttt{app\_qos}):} \texttt{min}/\texttt{max\_bandwidth} (bit/s), delivery \texttt{jitter} (ms), key \texttt{ttl}, and sharing policy.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 7
+\begin{frame}{YANG Primer: Modeling Language of 015 \& 018}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{What is YANG (RFC 7950)?}
+      \begin{itemize}
+        \item A \textbf{schema language} (not executable code) serialized into XML or JSON over NETCONF/RESTCONF.
+        \item \textbf{Config vs. State:} \texttt{rw} (controller writes) vs. \texttt{ro} (node measures).
+        \item \textbf{Tree nodes:} \texttt{container}, \texttt{list [key]}, \texttt{leaf}, \texttt{leaf-list}, \texttt{leafref} (foreign key), \texttt{when}/\texttt{must}.
+        \pause
+        \item \textbf{Extensibility:}
+        \begin{itemize}
+          \item \texttt{identity}: extensible symbolic types (\texttt{PHYS}, \texttt{VIRT}) without modifying base modules.
+          \item \texttt{augment}: injects new leaves into another module's tree (core mechanism in \textbf{018}).
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \pause
+      \begin{block}{Example JSON Encoding (015 Link)}
+        \ttfamily\scriptsize
+        \{\\
+        \ \ "etsi-qkd-sdn-node:qkd\_node": \{\\
+        \ \ \ \ "qkdn\_id": "0f3c...-a1",\\
+        \ \ \ \ "qkd\_links": \{ "qkd\_link": [ \{\\
+        \ \ \ \ \ \ "qkdl\_id": "7b2e...-c4",\\
+        \ \ \ \ \ \ "qkdl\_type": "...:PHYS",\\
+        \ \ \ \ \ \ "phys\_wavelength": 1550,\\
+        \ \ \ \ \ \ "qkdl\_performance": \{\\
+        \ \ \ \ \ \ \ \ "skr": 20000,\\
+        \ \ \ \ \ \ \ \ "eskr": 12000,\\
+        \ \ \ \ \ \ \ \ "expected\_consumption": 8000\\
+        \ \ \ \ \ \ \} \} ] \}\}\\
+        \}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 8
+\begin{frame}[shrink=8]{GS QKD 015 Node Model \& Planning Metrics}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{block}{\texttt{etsi-qkd-sdn-node} Structure}
+        \ttfamily\scriptsize
+        +--rw qkd\_node\\
+        \ \ +--rw qkdn\_id, qkdn\_location\_id\\
+        \ \ +--ro qkdn\_status\\
+        \ \ +--rw qkdn\_capabilities\\
+        \ \ |\ \ +--rw link\_stats\_support\\
+        \ \ |\ \ +--rw key\_relay\_mode\_enable\\
+        \ \ +--rw qkd\_applications/qkd\_app* [app\_id]\\
+        \ \ |\ \ +--rw app\_qos, backing\_qkdl\_id*\\
+        \ \ +--rw qkd\_interfaces/qkdi* [qkdi\_id]\\
+        \ \ |\ \ +--rw qkdi\_model, qkdi\_att\_point\\
+        \ \ +--rw qkd\_links/qkd\_link* [qkdl\_id]\\
+        \ \ \ \ +--rw qkdl\_performance (skr, eskr)
+      \end{block}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \pause
+      \textbf{Modular Split:}
+      \begin{itemize}
+        \item \texttt{etsi-qkd-node-types} (reusable types) + \texttt{etsi-qkd-sdn-node} (node tree).
+      \end{itemize}
+      \pause
+      \vspace{0.15cm}
+      \textbf{Key Planning Metrics (\texttt{qkdl\_performance}):}
+      \begin{itemize}
+        \item \texttt{skr}: raw secret key generation rate (bit/s).
+        \item \texttt{expected\_consumption}: sum of active app bandwidths:
+        \[
+          \text{expected\_consumption} = \sum_{a \in \mathcal{A}_l} b_a
+        \]
+        \item \texttt{eskr} (\emph{Effective Secret Key Rate}):
+        \[
+          \text{ESKR}_l \approx \text{SKR}_l - \text{expected\_consumption}
+        \]
+        \item Physical links also expose \texttt{QBER} and \texttt{SNR}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 9 (split in two frames, with the workflow diagrams)
+\begin{frame}[shrink=5]{GS QKD 015 Workflows \& Notifications (1/2)}
+  \begin{center}
+  \begin{adjustbox}{max width=\textwidth,max totalheight=0.43\textheight}
+  % Application registration (adapted from GS QKD 015, Fig. 2)
+  \begin{tikzpicture}[font=\scriptsize]
+    \def\xA{0}\def\xB{3.0}\def\xC{6.6}\def\xD{10.2}\def\xE{13.2}
+    \node[actor,minimum width=2cm] at (\xA,0) {App A};
+    \node[actor,minimum width=2cm,fill=green!8] at (\xB,0) {Node A (KME)};
+    \node[actor,minimum width=2cm,fill=blue!8] at (\xC,0) {Controller};
+    \node[actor,minimum width=2cm,fill=green!8] at (\xD,0) {Node B (KME)};
+    \node[actor,minimum width=2cm] at (\xE,0) {App B};
+    \foreach \x in {\xA,\xB,\xC,\xD,\xE} \draw[gray] (\x,-0.4) -- (\x,-6.6);
+    \draw[msg,visible on=<2->] (\xA,-0.9) -- node[above]{ID, ID peer, QoS} (\xB,-0.9);
+    \draw[msg,visible on=<2->] (\xB,-1.5) -- node[above]{\texttt{sdqkdn\_application\_new}} (\xC,-1.5);
+    \draw[ret,visible on=<2->] (\xC,-2.1) -- node[above]{ack (peer unknown)} (\xB,-2.1);
+    \draw[msg,visible on=<3->] (\xE,-2.9) -- node[above]{ID, ID peer, QoS} (\xD,-2.9);
+    \draw[msg,visible on=<3->] (\xD,-3.5) -- node[above]{\texttt{sdqkdn\_application\_new}} (\xC,-3.5);
+    \draw[msg,visible on=<4->] (\xC,-4.1) -- ++(0.35,0) -- ++(0,-0.35) -- (\xC,-4.45);
+    \node[right,visible on=<4->] at (\xC+0.4,-4.27) {match and create \texttt{app\_id}};
+    \draw[msg,visible on=<4->] (\xC,-5.1) -- node[above]{config.\ (\texttt{app\_id}, QoS)} (\xB,-5.1);
+    \draw[msg,visible on=<4->] (\xC,-5.1) -- node[above]{config.\ (\texttt{app\_id}, QoS)} (\xD,-5.1);
+    \draw[ret,visible on=<4->] (\xB,-5.9) -- node[above]{\texttt{app\_id}} (\xA,-5.9);
+    \draw[ret,visible on=<4->] (\xD,-5.9) -- node[above]{\texttt{app\_id}} (\xE,-5.9);
+  \end{tikzpicture}
+  \end{adjustbox}
+  \end{center}
+  \vspace{-1ex}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{1. Asynchronous Notifications (No Polling):}
+      \begin{itemize}
+        \item \textbf{Apps:} \texttt{application\_new}, \texttt{qos\_update}, \texttt{disconnected}.
+        \item \textbf{Interfaces:} \texttt{interface\_new}, \texttt{down}, \texttt{out}.
+        \item \textbf{Links:} \texttt{link\_down}, \texttt{perf\_update}, \texttt{overloaded}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \onslide<2->{\textbf{2. Centralized Application Registration:}}
+      \begin{itemize}
+        \item<2-> App A \& App B only know their local KMEs.
+        \item<3-> Both nodes notify the controller (\texttt{application\_new}).
+        \item<4-> Controller matches the pair, generates a unique \texttt{app\_id}, and pushes QoS config to both nodes.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[shrink=5]{GS QKD 015 Workflows \& Notifications (2/2)}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \textbf{3. Physical vs. Virtual Link Creation:}
+      \begin{itemize}
+        \item \textbf{\texttt{PHYS}:} Controller pairs free compatible interfaces and requests a lightpath from the optical controller (\textbf{SD-ONC}).
+        \item<2-> \textbf{\texttt{VIRT} fallback:} Computes a multi-hop relay path on the QKD graph $G=(V,E)$ (nodes, existing links); $\mathcal{P}_{AB}$ = paths $p \subseteq E$ from $A$ to $B$. Example (ours, not in the standard):
+        \[
+          w_l = \frac{1}{\text{ESKR}_l}, \qquad C(p) = \sum_{l \in p} w_l,
+        \]
+        \[
+          p^* = \operatorname*{arg\,min}_{\substack{p \in \mathcal{P}_{AB}\\ \min_{l \in p} \text{ESKR}_l \ge r}} C(p).
+        \]
+        \item<5-> Configures intermediate nodes in relay mode and reserves \texttt{virt\_bandwidth} to prevent congestion.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{center}
+      \begin{adjustbox}{max width=\linewidth}
+      % Example graph: ESKR on the links (kbit/s), request r = 5 kbit/s.
+      % <1> PHYS link A-B through a lightpath; <2> graph of existing links;
+      % <3> the link below r is discarded; <4> p* highlighted;
+      % <5> relay mode on the intermediate nodes.
+      \begin{tikzpicture}[
+          nd/.style={draw,circle,fill=green!12,minimum size=8mm,font=\small,inner sep=0pt},
+          ed/.style={thick},
+          el/.style={font=\scriptsize,fill=white,inner sep=1pt,midway}]
+        \node[nd,fill=blue!12] (A) at (0,0) {$A$};
+        \node[nd,fill=blue!12] (B) at (6,0) {$B$};
+        \node[nd,visible on=<2->] (X) at (3,1.6) {$X$};
+        \node[nd,visible on=<2->] (Y) at (3,0) {$Y$};
+        \node[nd,visible on=<2->,alt=<5->{fill=orange!25}{}] (Z) at (1.5,-1.6) {$Z$};
+        \node[nd,visible on=<2->,alt=<5->{fill=orange!25}{}] (W) at (4.5,-1.6) {$W$};
+        % <1> physical link via a lightpath requested from the SD-ONC
+        \draw[very thick,blue!60!black,densely dashed,visible on=<1>] (A) to[bend left=50] node[el,text=blue!60!black]{\texttt{PHYS}: lightpath (SD-ONC)} (B);
+        % <2-> existing key association links
+        \draw[ed,visible on=<2->] (A) -- node[el]{20} (X);
+        \draw[ed,visible on=<2->,alt=<3->{gray!45,densely dashed}{}] (X) -- node[el,text=black]{4} (B);
+        \node[font=\scriptsize,red!70!black,visible on=<3->] at (5.25,1.25) {$4<r$};
+        \draw[ed,visible on=<2->] (A) -- node[el]{6} (Y);
+        \draw[ed,visible on=<2->] (Y) -- node[el]{6} (B);
+        \draw[ed,visible on=<2->,alt=<4->{green!50!black,line width=2.2pt}{}] (A) -- node[el]{20} (Z);
+        \draw[ed,visible on=<2->,alt=<4->{green!50!black,line width=2.2pt}{}] (Z) -- node[el]{20} (W);
+        \draw[ed,visible on=<2->,alt=<4->{green!50!black,line width=2.2pt}{}] (W) -- node[el]{20} (B);
+        \node[font=\scriptsize,visible on=<2->,anchor=west] at (-0.4,2.3) {$\mathrm{ESKR}_l$ in kbit/s,\quad $r = 5$ kbit/s};
+        \node[font=\scriptsize,align=center,visible on=<4->] at (3,-2.45)
+          {$C(A,Y,B)=\tfrac16+\tfrac16\approx 0.33$, \ $C(A,Z,W,B)=\tfrac{3}{20}=0.15$\\[1pt]
+           \textcolor{green!40!black}{$\Rightarrow\ p^* = (A,Z,W,B)$}};
+        \node[font=\scriptsize,orange!60!black,visible on=<5->] at (3,-3.25) {$Z$, $W$ in relay mode, \texttt{virt\_bandwidth} $= r$};
+      \end{tikzpicture}
+      \end{adjustbox}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% SLIDE 10
+\begin{frame}{Security, Protocols \& Bridge to GS QKD 018}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{exampleblock}{Protocols \& Security Invariant (015)}
+        \begin{itemize}
+          \item \textbf{NETCONF} (transactional, SSH/TLS, XML) or \textbf{RESTCONF} (HTTP CRUD, JSON/XML).
+          \item \textbf{Key isolation:} Key material \textbf{never leaves the node perimeter} and never reaches the controller.
+          \item New sites bootstrap via pre-shared secret/identity, then switch to QKD keys.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \pause
+      \begin{alertblock}{Three Problems Left Open by 015}
+        \begin{enumerate}
+          \item \textbf{Multi-domain / multi-vendor:} Operators run multiple QKD domains, each under its own controller.
+          \item \textbf{Separate OTN:} Client SAEs often reside in an Optical Transport Network (\textbf{OTN}) with a different controller.
+          \item \textbf{Unified orchestration:} Operators need one end-to-end management plane.
+        \end{enumerate}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \pause
+  \vspace{0.25cm}
+  \centering
+  \textbf{\color{NavyPrimary}$\Longrightarrow$ Solving these three gaps is the exact purpose of ETSI GS QKD 018.}
+\end{frame}
+
+% ==============================================================================
+% PART III: UC4 & ETSI GS QKD 018 (from the papercut outline)
+% ==============================================================================
+\section[UC4 \& QKD 018]{Part III: UC4 \& ETSI GS QKD 018}
+
+% step markers and narration used in the diagrams of this part
+\tikzset{
+  st/.style={circle,draw,fill=white,inner sep=0.8pt,font=\tiny\bfseries},
+  wl/.style={fill=white,inner sep=1pt},
+  qn/.style={circle,draw,fill=green!8,minimum size=8mm,inner sep=0pt,font=\small},
+  qi/.style={rectangle,draw,fill=black,minimum size=1.6mm,inner sep=0pt},
+  keyl/.style={line width=2pt,green!50!black},
+  ann/.style={font=\scriptsize\ttfamily,align=center},
+  cal/.style={->,gray,thin}
+}
+\newcommand{\narr}[1]{\par\vspace{2pt}\centering{\small #1}\par}
+
+% ------------------------------------------------------------------------------
+% UC4
+% ------------------------------------------------------------------------------
+\begin{frame}{GS QKD 002 -- UC4: Backbone Protection \& QKD Integration}
+  \begin{columns}[c]
+    \begin{column}{0.40\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item<1-> \textbf{Metro backbone:} WDM ring with (R)OADMs; trusted nodes.
+        \item<2-> \textbf{Infrastructure provider} (administrator) serves \textbf{service providers} (ISPs, banks; not end users).
+        \item<3-> $\le 10\%$ throughput loss, management integrated with WDM; SDN orchestrator assumed in place (018 §4.1).
+        \item<4-> \textbf{Physical coexistence:} lightpath (015).
+        \item<5-> \textbf{Integrated management:} 018.
+        \item<6-> SAEs fetch keys from KMEs (004/014).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \begin{center}
+      \begin{adjustbox}{max width=\linewidth,max totalheight=0.78\textheight}
+      \begin{tikzpicture}
+        \node[box,fill=gray!10,minimum width=3.4cm,visible on=<2->] (sp) at (-4.8,0) {service provider\\(customer)};
+        \node[box,fill=gray!10,minimum width=3.4cm,visible on=<2->] (ip) at (2.2,0) {infrastructure provider\\(administrator)};
+        \draw[->,thick,visible on=<2->] (sp) -- node[lbl]{keys $A$--$B$, QoS} (ip);
+        \node[box,fill=blue!8,minimum width=3.4cm,visible on=<3->] (orch) at (2.2,-1.8) {SDN orchestrator\\(already in place)};
+        \draw[<->,thick,visible on=<3->] (ip) -- (orch);
+        \node[box,fill=green!8,minimum width=3cm,visible on=<3->] (cq) at (-1.8,-3.8) {SDN controller\\QKD network};
+        \node[box,fill=orange!10,minimum width=3cm,visible on=<3->] (co) at (6.2,-3.8) {SDN controller\\optical / OTN};
+        \draw[<->,thick,visible on=<3->] (orch) -- node[lbl]{NBI} (co);
+        \draw[<->,very thick,red!70!black,visible on=<5->] (orch) -- node[lbl]{GS QKD 018} (cq);
+        \draw[<->,thick,dashed,visible on=<4->] (cq) -- node[lbl]{GS QKD 015: lightpath} (co);
+        \node[box,fill=gray!5,minimum width=11cm] (fib) at (2.2,-7.2) {WDM backbone fibre: quantum channel + data channels};
+        \node[box,fill=green!4,minimum width=3cm,visible on=<6->] (nq) at (-1.8,-5.6) {SD-QKD nodes\\(KME)};
+        \node[box,fill=orange!5,minimum width=3cm,visible on=<6->] (no) at (6.2,-5.6) {OTN nodes (SAE)\\+ ROADMs};
+        \draw[<->,thick,visible on=<6->] (cq) -- (nq);
+        \draw[<->,thick,visible on=<6->] (co) -- (no);
+        \draw[<->,dashed,visible on=<6->] (nq) -- node[lbl]{QKD 004 / 014: key delivery} (no);
+        \draw[thick,visible on=<6->] (nq) -- (nq|-fib.north);
+        \draw[thick,visible on=<6->] (no) -- (no|-fib.north);
+      \end{tikzpicture}
+      \end{adjustbox}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% GS QKD 018: definition and domains
+% ------------------------------------------------------------------------------
+\begin{frame}{GS QKD 018: What Do We Mean by Management?}
+  \small
+  \begin{block}{GS QKD 018 (V1.1.1, April 2022)}
+    Defines the \textbf{orchestration interface} between an SDN orchestrator and the SDN
+    controller of a QKD network: the controller is the \emph{server}, the orchestrator the \emph{client}.
+  \end{block}
+  \begin{itemize}
+    \item<2-> UC4: adopt orchestration \textbf{without changing the infrastructure} $\Rightarrow$
+      information model in \textbf{YANG}, already used in classical networks, standard and vendor-independent.
+    \item<3-> In SDN terms, 018 is the \textbf{northbound} interface of the QKD controller;
+      015 is its \textbf{southbound} one $\Rightarrow$ they work at \emph{different levels}.
+  \end{itemize}
+  \onslide<4->{%
+  \begin{block}{Domain}
+    The portion of network managed by a \textbf{single SDN controller}. Boundaries set by
+    technology (QKD vs.\ OTN), vendor or administration. Criteria can combine, but domains
+    \textbf{never overlap}: each node belongs to exactly one domain.
+  \end{block}}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item<5-> \textbf{015} governs \emph{one} domain: controller $\leftrightarrow$ SD-QKD nodes, physical and virtual links.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item<5-> \textbf{018} sits one level above: orchestrator $\leftrightarrow$ one or more controllers; it never talks to the nodes.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Service links and what the orchestrator sees
+% ------------------------------------------------------------------------------
+\begin{frame}{Service Links \& SDN Orchestration}
+  \begin{columns}[c]
+    \begin{column}{0.40\textwidth}
+      \small
+      \begin{itemize}
+        \item<1-> \textbf{Service link} (§3.1): logical key association between two QKD nodes, as seen by the orchestrator: one entity with bandwidth and available key.
+        \item<2-> 018 does \textbf{not} build paths hop by hop: across domains it only picks the sequence of domains and the border nodes.
+        \item<3-> The controller realises the link (physical links or key relay, i.e.\ 015); key material never leaves the nodes.
+        \item<4-> \textbf{SDN orchestration} (§4.2): continuous, automatic coordination of resources to set up and release end-to-end services across domains.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \begin{center}
+      \begin{adjustbox}{max width=\linewidth,max totalheight=0.78\textheight}
+      \begin{tikzpicture}[qv/.style={circle,draw,fill=green!8,minimum size=7mm,inner sep=0pt,font=\small}]
+        \fill[blue!4] (-6,0.9) rectangle (6.4,2.9);
+        \fill[gray!7,visible on=<3->] (-6,-3.6) rectangle (6.4,-1.1);
+        \node[anchor=north west,font=\scriptsize\bfseries,text=blue!50!black] at (-6,2.9) {Seen by the orchestrator (GS QKD 018)};
+        \node[anchor=south west,font=\scriptsize\bfseries,text=gray!40!black,visible on=<3->] at (-6,-3.6) {Hidden inside the domain (GS QKD 015)};
+        \node[box,fill=blue!8,minimum width=3.2cm] (orch) at (-3.6,1.7) {SDN orchestrator};
+        \node[qv] (a1) at (0.8,1.6) {$A$};
+        \node[qv] (b1) at (5.2,1.6) {$B$};
+        \draw[line width=2pt,green!50!black] (a1) -- node[above=3mm,font=\scriptsize,text=black]{service link: bandwidth, available key (ESKR)} (b1);
+        \node[box,fill=green!8,minimum width=3.2cm,visible on=<2->] (ctrl) at (-3.6,-0.1) {SDN controller\\QKD domain};
+        \draw[<->,very thick,red!70!black,visible on=<2->] (orch) -- node[lbl]{018} (ctrl);
+        \node[qv,visible on=<3->] (a2) at (0.8,-2.0) {$A$};
+        \node[qv,visible on=<3->] (r1) at (2.27,-2.0) {$R_1$};
+        \node[qv,visible on=<3->] (r2) at (3.73,-2.0) {$R_2$};
+        \node[qv,visible on=<3->] (b2) at (5.2,-2.0) {$B$};
+        \draw[thick,visible on=<3->] (a2) -- (r1) -- (r2) -- (b2);
+        \draw[->,dashed,visible on=<3->] (a2) to[bend right=28] node[below,font=\scriptsize]{key relay, hop by hop} (b2);
+        \node[font=\scriptsize,align=center,visible on=<3->] at (-3.6,-2.2) {QKD modules and their parameters\\physical and virtual links\\key material (never leaves the nodes)};
+        \draw[<->,thick,visible on=<3->] (ctrl.east) -- node[lbl]{015} (a2.north west);
+        \draw[densely dotted,gray,visible on=<3->] (a1) -- (a2);
+        \draw[densely dotted,gray,visible on=<3->] (b1) -- (b2);
+      \end{tikzpicture}
+      \end{adjustbox}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% UC4 example: same domain vs. different domains
+% ------------------------------------------------------------------------------
+\begin{frame}{UC4 Example: Single-Domain vs.\ Multi-Domain}
+  \begin{center}
+  \only<1-2>{%
+  \begin{adjustbox}{max width=\textwidth,max totalheight=0.62\textheight}
+  \begin{tikzpicture}[site/.style={box,fill=gray!5,minimum width=2.6cm}]
+    \node[font=\small\bfseries] at (0,0.9) {(a) Endpoints in the same QKD domain (single-domain provisioning)};
+    \node[box,fill=blue!8,minimum width=3.2cm] (orch) at (0,0) {SDN orchestrator};
+    \node[box,fill=green!8,minimum width=2.6cm] (qc) at (-2.6,-1.6) {QKD controller};
+    \node[box,fill=orange!10,minimum width=2.6cm] (oc) at (2.6,-1.6) {OTN controller};
+    \draw[<->,very thick,red!70!black] (orch) -- node[lbl]{018} (qc);
+    \draw[<->,thick] (orch) -- node[lbl]{NBI} (oc);
+    \draw[dashed,green!50!black,rounded corners,visible on=<2->] (-5,-4.1) rectangle (5,-2.7);
+    \node[font=\scriptsize,text=green!40!black,anchor=north,visible on=<2->] at (0,-4.1) {QKD domain};
+    \node[site,visible on=<2->] (x) at (-3.4,-3.4) {site $X$\\SAE + QKD node};
+    \node[site,visible on=<2->] (y) at (3.4,-3.4) {site $Y$\\SAE + QKD node};
+    \draw[line width=2pt,green!50!black,visible on=<2->] (x) -- node[above,font=\scriptsize,text=black]{one service link} (y);
+  \end{tikzpicture}
+  \end{adjustbox}}%
+  \only<3->{%
+  \begin{adjustbox}{max width=\textwidth,max totalheight=0.62\textheight}
+  \begin{tikzpicture}[site/.style={box,fill=gray!5,minimum width=2.4cm}]
+    \node[font=\small\bfseries] at (0,0.9) {(b) Endpoints in different QKD domains (multi-domain provisioning)};
+    \node[box,fill=blue!8,minimum width=3.2cm] (orch) at (0,0) {SDN orchestrator};
+    \node[box,fill=green!8,minimum width=2.4cm] (qc1) at (-4.4,-1.6) {QKD controller\\domain 1};
+    \node[box,fill=green!8,minimum width=2.4cm] (qc2) at (0,-1.6) {QKD controller\\domain 2};
+    \node[box,fill=orange!10,minimum width=2.4cm] (oc) at (4.4,-1.6) {OTN controller};
+    \draw[<->,very thick,red!70!black] (orch) -- node[lbl]{018} (qc1);
+    \draw[<->,very thick,red!70!black] (orch) -- node[lbl]{018} (qc2);
+    \draw[<->,thick] (orch) -- node[lbl]{NBI} (oc);
+    \draw[dashed,green!50!black,rounded corners,visible on=<4->] (-6.7,-4.1) rectangle (0,-2.7);
+    \draw[dashed,green!50!black,rounded corners,visible on=<4->] (0,-4.1) rectangle (6.7,-2.7);
+    \node[font=\scriptsize,text=green!40!black,anchor=north,visible on=<4->] at (-3.2,-4.1) {QKD domain 1 (vendor A)};
+    \node[font=\scriptsize,text=green!40!black,anchor=north,visible on=<4->] at (3.2,-4.1) {QKD domain 2 (vendor B)};
+    \node[site,visible on=<4->] (x) at (-4.9,-3.4) {site $X$\\SAE + QKD node};
+    \node[site,minimum width=1.1cm,fill=green!4,visible on=<4->] (k1) at (-0.7,-3.4) {KMS 1};
+    \node[site,minimum width=1.1cm,fill=green!4,visible on=<4->] (k2) at (0.7,-3.4) {KMS 2};
+    \node[font=\scriptsize,fill=white,inner sep=1pt,visible on=<4->] at (0,-2.7) {border node};
+    \node[site,visible on=<4->] (z) at (4.9,-3.4) {site $Z$\\SAE + QKD node};
+    \draw[line width=2pt,green!50!black,visible on=<4->] (x) -- node[above,font=\scriptsize,text=black]{service link 1} (k1);
+    \draw[line width=2pt,green!50!black,visible on=<4->] (k2) -- node[above,font=\scriptsize,text=black]{service link 2} (z);
+  \end{tikzpicture}
+  \end{adjustbox}}%
+  \end{center}
+  \narr{\only<1>{One orchestrator coordinates the QKD controller (018) and the OTN controller (NBI).}%
+        \only<2>{Same domain: one service link $X$--$Y$; the OTN nodes fetch keys from the QKD node of their site.}%
+        \only<3>{Different vendors $\Rightarrow$ different QKD domains, each with its own controller.}%
+        \only<4>{The orchestrator picks the border node and composes two service links; the handover at the border is not specified by 018.}}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Single-domain provisioning: sequence
+% ------------------------------------------------------------------------------
+\begin{frame}{Single-Domain Provisioning (018, §6.2)}
+  \begin{columns}[c]
+    \begin{column}{0.64\textwidth}
+      \begin{center}
+      \begin{adjustbox}{max width=\linewidth,max totalheight=0.80\textheight}
+      \begin{tikzpicture}[font=\scriptsize]
+        \def\xA{0}\def\xO{3.8}\def\xQ{8.2}\def\xT{12.6}
+        \node[actor,minimum width=2.3cm] at (\xA,0) {Administrator};
+        \node[actor,minimum width=2.3cm,fill=blue!8] at (\xO,0) {Orchestrator};
+        \node[actor,minimum width=2.3cm,fill=green!8] at (\xQ,0) {QKD controller};
+        \node[actor,minimum width=2.3cm,fill=orange!10] at (\xT,0) {OTN controller};
+        \foreach \x in {\xA,\xO,\xQ,\xT} \draw[gray] (\x,-0.5) -- (\x,-9.0);
+        \draw[msg,visible on=<1->] (\xA,-1.1) -- node[above]{service request ($X$, $Y$, QoS)} (\xO,-1.1);
+        \draw[msg,visible on=<2->] (\xO,-1.6) -- ++(0.4,0) -- ++(0,-0.4) -- (\xO,-2.0);
+        \node[right,align=left,visible on=<2->] at (\xO+0.45,-1.8) {address matching\\OTN node $\leftrightarrow$ QKD node};
+        \draw[blue!60,rounded corners,visible on=<3->] (\xO-0.3,-2.6) rectangle (\xQ+0.3,-3.9);
+        \node[blue!60,anchor=south west,font=\scriptsize\itshape,wl,visible on=<3->] at (\xO-0.25,-2.55) {repeatable, with different constraints};
+        \draw[msg,visible on=<3->] (\xO,-3.0) -- node[above]{service link $X$--$Y$ + constraints} (\xQ,-3.0);
+        \draw[ret,visible on=<3->] (\xQ,-3.6) -- node[above]{candidate paths (with priority)} (\xO,-3.6);
+        \draw[msg,visible on=<4->] (\xO,-4.6) -- node[above]{deploy the chosen path} (\xQ,-4.6);
+        \draw[msg,visible on=<4->] (\xQ,-5.0) -- ++(0.4,0) -- ++(0,-0.4) -- (\xQ,-5.4);
+        \node[right,align=left,visible on=<4->] at (\xQ+0.45,-5.2) {key relay along\\the path (015)};
+        \draw[ret,visible on=<4->] (\xQ,-6.1) -- node[above]{keys ready} (\xO,-6.1);
+        \draw[msg,visible on=<5->] (\xO,-6.9) -- node[above]{application provisioning} (\xQ,-6.9);
+        \draw[ret,visible on=<5->] (\xQ,-7.6) -- node[above]{application deployed} (\xO,-7.6);
+        \draw[msg,visible on=<5->] (\xO,-8.6) -- node[above,wl]{OTN nodes in $X$, $Y$ may fetch the keys} (\xT,-8.6);
+        \foreach \n/\y in {1/-1.1,2/-1.8,3/-3.0,4/-4.6,5/-6.9}
+          \node[st,visible on=<\n->] at (-1.55,\y) {\n};
+      \end{tikzpicture}
+      \end{adjustbox}
+      \end{center}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \footnotesize
+      ``Single'' = one \emph{QKD} domain: the OTN is still a second domain.
+      \begin{enumerate}
+        \item<1-> \textbf{Request:} SAEs in $X$, $Y$ + QoS.
+        \item<2-> \textbf{Address matching:} OTN node $\leftrightarrow$ QKD node of the same site (topology + inventory).
+        \item<3-> \textbf{Service link + candidate paths} with constraints; repeatable.
+        \item<4-> \textbf{Deployment:} chosen path, hop-by-hop key relay (015).
+        \item<5-> \textbf{Activation:} application on the service link; OTN told where the keys are (004/014).
+      \end{enumerate}
+      \onslide<5->{\textcolor{NavyPrimary}{The controller \emph{proposes}, the orchestrator \emph{decides}.}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Single-domain provisioning: block map
+% ------------------------------------------------------------------------------
+\begin{frame}{Single-Domain Provisioning: Block Map}
+  \begin{center}
+  \begin{adjustbox}{max width=\textwidth,max totalheight=0.72\textheight}
+  \begin{tikzpicture}
+    \node[box,fill=gray!10,minimum width=2.4cm] (adm) at (-5.7,0) {administrator};
+    \node[box,fill=blue!8,minimum width=3.2cm] (orch) at (0,0) {SDN orchestrator};
+    \node[box,fill=orange!10,minimum width=2.4cm] (co) at (5.7,0) {OTN controller};
+    \node[box,fill=green!8,minimum width=2.6cm] (cq) at (0,-2.0) {QKD controller};
+    \draw[->,thick,visible on=<1->] (adm) -- node[lbl]{service request} (orch);
+    \draw[<->,thick] (orch) -- node[lbl]{NBI} (co);
+    \draw[<->,very thick,red!70!black] (orch) -- node[lbl]{018} (cq);
+    \draw[dashed,green!50!black,rounded corners] (-7.2,-5.6) rectangle (7.2,-3.3);
+    \node[font=\scriptsize\ttfamily,text=green!40!black,anchor=north west] at (-7.2,-3.3) {QKD domain};
+    \draw[<->,thick] (cq) -- node[right,font=\scriptsize]{015} (0,-3.3);
+    \node[box,fill=gray!5,minimum width=1.9cm] (kx) at (-5.8,-4.3) {site $X$\\KME};
+    \node[qn] (r1) at (-2,-4.3) {$R_1$};
+    \node[qn] (r2) at (2,-4.3) {$R_2$};
+    \node[box,fill=gray!5,minimum width=1.9cm] (ky) at (5.8,-4.3) {site $Y$\\KME};
+    \draw[thick,gray] (kx) -- (r1) -- (r2) -- (ky);
+    \draw[keyl,visible on=<4->] (kx) -- (r1) -- (r2) -- (ky);
+    \node[font=\scriptsize,visible on=<4->] at (0,-4.95) {key relay along the chosen path};
+    \node[box,fill=orange!5,minimum width=2.2cm] (ox) at (-5.8,-7.1) {OTN node $X$\\(SAE)};
+    \node[box,fill=orange!5,minimum width=2.2cm] (oy) at (5.8,-7.1) {OTN node $Y$\\(SAE)};
+    \draw[thick,orange!70!black,visible on=<5->] (ox) -- node[lbl]{OTN data channel, encrypted with the keys} (oy);
+    \draw[<->,dashed,visible on=<5->] (kx) -- node[lbl,pos=0.72]{004 / 014} (ox);
+    \draw[<->,dashed,visible on=<5->] (ky) -- node[lbl,pos=0.72]{004 / 014} (oy);
+    \draw[<->,thick] (co.east) -- (7.7,0) -- (7.7,-7.1) -- (oy.east);
+    \node[st,visible on=<1->] at (-3.0,0.3) {1};
+    \node[st,visible on=<2->] at (0,0.75) {2};
+    \node[st,visible on=<3->] at (-1.4,-1.0) {3};
+    \node[st,visible on=<4->] at (-1.05,-1.0) {4};
+    \node[st,visible on=<4->] at (-2.3,-4.95) {4};
+    \node[st,visible on=<5->] at (3.0,0.3) {5};
+    \node[st,visible on=<5->] at (-6.75,-6.15) {5};
+    \node[st,visible on=<5->] at (6.75,-6.15) {5};
+  \end{tikzpicture}
+  \end{adjustbox}
+  \end{center}
+  \narr{\only<1>{(1) The administrator asks the orchestrator for keys between $X$ and $Y$.}%
+        \only<2>{(2) Address matching: the orchestrator pairs each OTN node with the QKD node of its site.}%
+        \only<3>{(3) It asks the QKD controller for one service link $X$--$Y$ and gets candidate paths.}%
+        \only<4>{(4) The chosen path is deployed: keys are relayed through the trusted nodes $R_1$, $R_2$.}%
+        \only<5>{(5) The OTN controller is told where the keys are: the SAEs fetch them from their KME (004/014).}}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Multi-domain provisioning: sequence
+% ------------------------------------------------------------------------------
+\begin{frame}{Multi-Domain Provisioning}
+  \begin{columns}[c]
+    \begin{column}{0.64\textwidth}
+      \begin{center}
+      \begin{adjustbox}{max width=\linewidth,max totalheight=0.80\textheight}
+      \begin{tikzpicture}[font=\scriptsize]
+        \def\xA{0}\def\xO{3.2}\def\xP{6.6}\def\xQ{9.8}\def\xT{13.0}
+        \node[actor,minimum width=2.3cm] at (\xA,0) {Administrator};
+        \node[actor,minimum width=2.3cm,fill=blue!8] at (\xO,0) {Orchestrator};
+        \node[actor,minimum width=2.3cm,fill=green!8] at (\xP,0) {QKD controller\\domain 1};
+        \node[actor,minimum width=2.3cm,fill=green!8] at (\xQ,0) {QKD controller\\domain 2};
+        \node[actor,minimum width=2.3cm,fill=orange!10] at (\xT,0) {OTN controller};
+        \foreach \x in {\xA,\xO,\xP,\xQ,\xT} \draw[gray] (\x,-0.5) -- (\x,-11.3);
+        \draw[msg,visible on=<1->] (\xA,-1.1) -- node[above]{request ($X$, $Z$, QoS)} (\xO,-1.1);
+        \draw[msg,visible on=<2->] (\xO,-1.6) -- ++(0.4,0) -- ++(0,-0.4) -- (\xO,-2.0);
+        \node[right,align=left,wl,visible on=<2->] at (\xO+0.45,-1.8) {address matching,\\domains + border $B$};
+        \draw[blue!60,rounded corners,visible on=<3->] (\xO-0.3,-2.6) rectangle (\xQ+0.3,-4.95);
+        \node[blue!60,anchor=south west,font=\scriptsize\itshape,wl,visible on=<3->] at (\xO-0.25,-2.55) {repeatable, with different constraints};
+        \draw[msg,visible on=<3->] (\xO,-3.0) -- node[above]{service link $X$--$B$} (\xP,-3.0);
+        \draw[ret,visible on=<3->] (\xP,-3.5) -- node[above]{candidate paths} (\xO,-3.5);
+        \draw[msg,visible on=<3->] (\xO,-4.1) -- node[above,wl]{service link $B$--$Z$} (\xQ,-4.1);
+        \draw[ret,visible on=<3->] (\xQ,-4.6) -- node[above,wl]{candidate paths} (\xO,-4.6);
+        \draw[msg,visible on=<4->] (\xO,-5.5) -- node[above]{deploy path} (\xP,-5.5);
+        \draw[msg,visible on=<4->] (\xO,-6.0) -- node[above,wl,pos=0.75]{deploy path} (\xQ,-6.0);
+        \draw[msg,visible on=<4->] (\xP,-6.4) -- ++(0.4,0) -- ++(0,-0.4) -- (\xP,-6.8);
+        \node[right,visible on=<4->] at (\xP+0.45,-6.6) {key relay};
+        \draw[msg,visible on=<4->] (\xQ,-6.4) -- ++(0.4,0) -- ++(0,-0.4) -- (\xQ,-6.8);
+        \node[right,visible on=<4->] at (\xQ+0.45,-6.6) {key relay};
+        \node[draw,rounded corners,fill=yellow!12,align=center,minimum width=5cm,visible on=<5->]
+             at ({(\xP+\xQ)/2},-7.55) {key handover at border node $B$ (KMS--KMS)\\not specified by 018 (e.g.\ GS QKD 020)};
+        \draw[ret,visible on=<5->] (\xP,-8.5) -- node[above]{keys ready} (\xO,-8.5);
+        \draw[ret,visible on=<5->] (\xQ,-8.9) -- node[above,wl,pos=0.25]{keys ready} (\xO,-8.9);
+        \draw[msg,visible on=<6->] (\xO,-9.7) -- node[above]{application provisioning} (\xP,-9.7);
+        \draw[msg,visible on=<6->] (\xO,-10.1) -- node[above,wl,pos=0.75]{application provisioning} (\xQ,-10.1);
+        \draw[msg,visible on=<6->] (\xO,-10.9) -- node[above,wl]{OTN nodes in $X$, $Z$ may fetch the keys} (\xT,-10.9);
+        \foreach \n/\y in {1/-1.1,2/-1.8,3/-3.0,4/-5.5,5/-7.55,6/-9.7}
+          \node[st,visible on=<\n->] at (-1.55,\y) {\n};
+      \end{tikzpicture}
+      \end{adjustbox}
+      \end{center}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \footnotesize
+      Same flow, extended to two QKD domains meeting at a border node $B$.
+      \begin{enumerate}
+        \item<1-> \textbf{Request:} SAEs in $X$, $Z$ + QoS.
+        \item<2-> \textbf{Matching + route:} which domains, which border node.
+        \item<3-> \textbf{One segment per domain} ($X$--$B$, $B$--$Z$), both ending on $B$.
+        \item<4-> \textbf{Deployment} in each domain, key relay (015).
+        \item<5-> \textbf{Handover at $B$}: not in 018 (KOREN: GS QKD 020 + model extension).
+        \item<6-> \textbf{Activation} on both segments; OTN told where the keys are.
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Multi-domain provisioning: block map
+% ------------------------------------------------------------------------------
+\begin{frame}{Multi-Domain Provisioning: Block Map}
+  \begin{center}
+  \begin{adjustbox}{max width=\textwidth,max totalheight=0.72\textheight}
+  \begin{tikzpicture}
+    \node[box,fill=gray!10,minimum width=2.4cm] (adm) at (-5.7,0) {administrator};
+    \node[box,fill=blue!8,minimum width=3.2cm] (orch) at (0,0) {SDN orchestrator};
+    \node[box,fill=orange!10,minimum width=2.4cm] (co) at (5.7,0) {OTN controller};
+    \node[box,fill=green!8,minimum width=2.6cm] (c1) at (-3,-2.0) {QKD controller\\domain 1};
+    \node[box,fill=green!8,minimum width=2.6cm] (c2) at (3,-2.0) {QKD controller\\domain 2};
+    \draw[->,thick,visible on=<1->] (adm) -- node[lbl]{service request} (orch);
+    \draw[<->,thick] (orch) -- node[lbl]{NBI} (co);
+    \draw[<->,very thick,red!70!black] (orch) -- node[lbl]{018} (c1);
+    \draw[<->,very thick,red!70!black] (orch) -- node[lbl]{018} (c2);
+    \draw[dashed,green!50!black,rounded corners] (-7.2,-6.0) rectangle (0,-3.3);
+    \draw[dashed,green!50!black,rounded corners] (0,-6.0) rectangle (7.2,-3.3);
+    \node[font=\scriptsize,text=green!40!black,anchor=north west] at (-7.2,-3.3) {QKD domain 1 (vendor A)};
+    \node[font=\scriptsize,text=green!40!black,anchor=north east] at (7.2,-3.3) {QKD domain 2 (vendor B)};
+    \draw[<->,thick] (c1) -- node[right,font=\scriptsize]{015} (-3,-3.3);
+    \draw[<->,thick] (c2) -- node[right,font=\scriptsize]{015} (3,-3.3);
+    \node[box,fill=gray!5,minimum width=1.9cm] (kx) at (-5.8,-4.3) {site $X$\\KME};
+    \node[qn] (r1) at (-3,-4.3) {$R_1$};
+    \node[box,fill=green!4,minimum width=1.25cm] (k1) at (-0.8,-4.3) {KMS 1};
+    \node[box,fill=green!4,minimum width=1.25cm] (k2) at (0.8,-4.3) {KMS 2};
+    \node[qn] (r2) at (3,-4.3) {$R_2$};
+    \node[box,fill=gray!5,minimum width=1.9cm] (kz) at (5.8,-4.3) {site $Z$\\KME};
+    \node[font=\scriptsize,fill=white,inner sep=1pt] at (0,-3.6) {border node $B$};
+    \draw[thick,gray] (kx) -- (r1) -- (k1);
+    \draw[thick,gray] (k2) -- (r2) -- (kz);
+    \draw[keyl,visible on=<4->] (kx) -- (r1) -- (k1);
+    \draw[keyl,visible on=<4->] (k2) -- (r2) -- (kz);
+    \draw[->,thick,red!70!black,visible on=<5->] (k1.south) to[bend right=60] (k2.south);
+    \node[font=\scriptsize,fill=white,inner sep=1pt,visible on=<5->] at (0,-5.4) {handover (not in 018)};
+    \node[font=\scriptsize,visible on=<4->] at (-4.0,-4.95) {key relay};
+    \node[font=\scriptsize,visible on=<4->] at (4.0,-4.95) {key relay};
+    \node[box,fill=orange!5,minimum width=2.2cm] (ox) at (-5.8,-7.5) {OTN node $X$\\(SAE)};
+    \node[box,fill=orange!5,minimum width=2.2cm] (oz) at (5.8,-7.5) {OTN node $Z$\\(SAE)};
+    \draw[thick,orange!70!black,visible on=<6->] (ox) -- node[lbl]{OTN data channel, encrypted with the keys} (oz);
+    \draw[<->,dashed,visible on=<6->] (kx) -- node[lbl,pos=0.72]{004 / 014} (ox);
+    \draw[<->,dashed,visible on=<6->] (kz) -- node[lbl,pos=0.72]{004 / 014} (oz);
+    \draw[<->,thick] (co.east) -- (7.7,0) -- (7.7,-7.5) -- (oz.east);
+    \node[st,visible on=<1->] at (-3.0,0.3) {1};
+    \node[st,visible on=<2->] at (0,0.75) {2};
+    \node[st,visible on=<3->] at (-2.55,-0.6) {3};  \node[st,visible on=<4->] at (-2.2,-0.6) {4};
+    \node[st,visible on=<3->] at (2.2,-0.6) {3};    \node[st,visible on=<4->] at (2.55,-0.6) {4};
+    \node[st,visible on=<4->] at (-4.85,-4.98) {4}; \node[st,visible on=<4->] at (3.15,-4.98) {4};
+    \node[st,visible on=<5->] at (-1.75,-5.4) {5};
+    \node[st,visible on=<6->] at (3.0,0.3) {6};
+    \node[st,visible on=<6->] at (-6.75,-6.4) {6};  \node[st,visible on=<6->] at (6.75,-6.4) {6};
+  \end{tikzpicture}
+  \end{adjustbox}
+  \end{center}
+  \narr{\only<1>{(1) The administrator asks for keys between $X$ and $Z$, served by two QKD domains.}%
+        \only<2>{(2) The orchestrator matches the sites and chooses the route through the border node $B$.}%
+        \only<3>{(3) Each controller is asked for its own segment: $X$--$B$ and $B$--$Z$.}%
+        \only<4>{(4) Each domain deploys its path and relays the key up to $B$.}%
+        \only<5>{(5) At $B$ the key passes from KMS 1 to KMS 2: not specified by 018.}%
+        \only<6>{(6) The SAEs of the OTN nodes in $X$ and $Z$ fetch the keys from their KMEs.}}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% YANG modules: overview
+% ------------------------------------------------------------------------------
+\begin{frame}{The YANG Modules of GS QKD 018}
+  \begin{columns}[c]
+    \begin{column}{0.36\textwidth}
+      \small
+      How does the orchestrator \emph{know} the network?
+      \begin{itemize}
+        \item<1-> Annex A: three YANG 1.1 modules, reusing the types of 015.
+        \item<2-> A chain: \textbf{topology} (skeleton), \textbf{inventory} (\texttt{augment}s it), \textbf{connectivity} (\texttt{leafref} to the service links).
+        \item<3-> Together they cover the provisioning workflow:
+        \begin{itemize}
+          \item<4-> topology: steps 2, 3
+          \item<5-> inventory: steps 2, 3, 5
+          \item<6-> connectivity: RPCs for 3--5
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \begin{center}
+      \begin{adjustbox}{max width=\linewidth,max totalheight=0.80\textheight}
+      \begin{tikzpicture}[
+          mod/.style={draw,rounded corners,align=center,minimum width=4.6cm,minimum height=1.5cm,font=\small},
+          stp/.style={draw,rounded corners,align=left,text width=4.4cm,minimum height=8mm,font=\small,fill=gray!5},
+          rel/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+        \node[draw,rounded corners,fill=green!4,align=center,minimum width=4.6cm,font=\small] (q015) at (-3.4,1.4)
+             {types from GS QKD 015\\{\scriptsize\ttfamily etsi-qkd-sdn-node, etsi-qkd-node-types}};
+        \node[mod,fill=blue!8] (top) at (-3.4,-1.0) {\textbf{topology}\\{\scriptsize\ttfamily etsi-qkd-sdn-topology}\\{\scriptsize What does the network look like?}};
+        \node[mod,fill=teal!10] (inv) at (-3.4,-3.6) {\textbf{inventory}\\{\scriptsize\ttfamily etsi-qkd-sdn-inventory}\\{\scriptsize What is there, and in which state?}};
+        \node[mod,fill=violet!10] (con) at (-3.4,-6.2) {\textbf{connectivity}\\{\scriptsize\ttfamily etsi-qkd-sdn-connectivity}\\{\scriptsize How do I serve an application?}};
+        \draw[->,thick] (q015) -- node[rel]{import} (top);
+        \draw[->,thick,visible on=<2->] (inv) -- node[rel]{augment} (top);
+        \draw[->,thick,visible on=<2->] (con.west) to[bend left=40] node[rel,left=1pt]{leafref to service links} (top.west);
+        \node[font=\small\bfseries,visible on=<3->] at (4.2,1.4) {Workflow};
+        \node[stp,dashed,text=gray,visible on=<3->] (s1) at (4.2,0.4)  {request (outside 018)};
+        \node[stp,visible on=<3->] (s2) at (4.2,-1.0) {address matching};
+        \node[stp,visible on=<3->] (s3) at (4.2,-2.6) {service link + candidate paths};
+        \node[stp,visible on=<3->] (s4) at (4.2,-4.2) {deploy the chosen path};
+        \node[stp,visible on=<3->] (s5) at (4.2,-5.8) {application provisioning,\\OTN told where the keys are};
+        \foreach \n in {1,...,5} \node[st,visible on=<3->] at ([xshift=3mm]s\n.east) {\n};
+        \draw[->,thick,blue!70,visible on=<4->] (top.east) -- (s2.west);
+        \draw[->,thick,blue!70,visible on=<4->] (top.east) -- (s3.west);
+        \draw[->,thick,teal!70!black,visible on=<5->] (inv.east) -- (s2.west);
+        \draw[->,thick,teal!70!black,visible on=<5->] (inv.east) -- (s3.west);
+        \draw[->,thick,teal!70!black,visible on=<5->] (inv.east) -- (s5.west);
+        \draw[->,thick,violet!70!black,visible on=<6->] (con.east) -- (s3.west);
+        \draw[->,thick,violet!70!black,visible on=<6->] (con.east) -- (s4.west);
+        \draw[->,thick,violet!70!black,visible on=<6->] (con.east) -- (s5.west);
+      \end{tikzpicture}
+      \end{adjustbox}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Topology: the tree
+% ------------------------------------------------------------------------------
+\begin{frame}[fragile]{Topology: What Does the Network Look Like?}
+  \texttt{etsi-qkd-sdn-topology} (§5.1): one tree for the \emph{whole domain}, not one per node as in 015.
+\begin{lstlisting}
+qkd_network                                      the QKD network of the domain
+ +-- sdqkd_nodes
+ |    +-- qkdn* [qkdn_id]                          SD-QKD nodes
+ |         +-- qkd_interfaces/qkdi* [qkdi_id]      their QKD modules
+ +-- qkd_links
+      +-- qkd_phys_links/phys_link* [phys_link_id]  physical links
+      |    +-- phys_link_local_qkdn / _remote_qkdn  (qkdn_id_ref, qkdi_id_ref)
+      +-- qkd_svc_links/svc_link* [svc_link_id]     service links
+\end{lstlisting}
+  \begin{itemize}
+    \item<2-> A graph $G=(V,E)$: $V$ = nodes \texttt{qkdn}, $E = E_{\text{phys}} \cup E_{\text{svc}}$.
+    \item<3-> Link endpoints are \texttt{leafref}s: validated references to an existing (node, interface) pair.
+    \item<4-> The orchestrator reads the tree of each controller (e.g.\ RESTCONF \texttt{GET} on \texttt{qkd\_network})
+      and composes $G = \big(\bigcup_i V_i,\ \bigcup_i E_i \cup E_{\text{inter}}\big)$.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Topology: the graph
+% ------------------------------------------------------------------------------
+\begin{frame}{Topology as a Graph}
+  \begin{center}
+  \only<1-3>{%
+  \begin{adjustbox}{max width=\textwidth,max totalheight=0.62\textheight}
+  \begin{tikzpicture}
+    \node[font=\small\bfseries] at (0,2.9) {(a) The tree of one domain, read as a graph $G_i$};
+    \draw[dashed,green!50!black,rounded corners] (-6.6,-1.8) rectangle (6.6,2.4);
+    \node[ann,text=green!40!black,anchor=north west] at (-6.5,2.35) {qkd\_network};
+    \node[qn] (a)  at (-4.5,0) {$A$};
+    \node[qn] (r1) at (-1.5,0) {$R_1$};
+    \node[qn] (r2) at (1.5,0)  {$R_2$};
+    \node[qn] (b)  at (4.5,0)  {$B$};
+    \node[qi,visible on=<2->] (a1)  at (a.east)  {};
+    \node[qi,visible on=<2->] (r1w) at (r1.west) {};  \node[qi,visible on=<2->] (r1e) at (r1.east) {};
+    \node[qi,visible on=<2->] (r2w) at (r2.west) {};  \node[qi,visible on=<2->] (r2e) at (r2.east) {};
+    \node[qi,visible on=<2->] (b1)  at (b.west)  {};
+    \draw[thick,visible on=<2->] (a1) -- node[below,ann]{phys\_link} (r1w);
+    \draw[thick,visible on=<2->] (r1e) -- node[below,ann]{phys\_link} (r2w);
+    \draw[thick,visible on=<2->] (r2e) -- node[below,ann]{phys\_link} (b1);
+    \draw[line width=2pt,green!50!black,visible on=<3->] (a.north) to[bend left=25]
+         node[above,ann,text=black]{svc\_link $A$\textendash$B$ (key association)} (b.north);
+    \node[ann] (ca) at (-5.2,-1.25) {qkdn [qkdn\_id]};
+    \draw[cal] (ca) -- (a.south);
+    \node[ann,visible on=<2->] (ci) at (-1.3,-1.3) {qkdi [qkdi\_id]\\= QKD module};
+    \draw[cal,visible on=<2->] (ci) -- (r1w);
+    \node[ann,visible on=<3->] (ce) at (5.0,-1.3) {endpoints = leafref\\(qkdn\_id, qkdi\_id)};
+    \draw[cal,visible on=<3->] (ce) -- (b1);
+  \end{tikzpicture}
+  \end{adjustbox}}%
+  \only<4->{%
+  \begin{adjustbox}{max width=\textwidth,max totalheight=0.62\textheight}
+  \begin{tikzpicture}
+    \node[font=\small\bfseries] at (0,2.6) {(b) The orchestrator's view $G = G_1 \cup G_2 \cup E_{\text{inter}}$};
+    \draw[dashed,green!50!black,rounded corners] (-6.6,-1.2) rectangle (-0.3,1.6);
+    \draw[dashed,green!50!black,rounded corners] (0.3,-1.2) rectangle (6.6,1.6);
+    \node[font=\scriptsize,text=green!40!black,anchor=north west] at (-6.6,1.6) {$G_1$: qkd\_network from controller 1};
+    \node[font=\scriptsize,text=green!40!black,anchor=north east] at (6.6,1.6) {$G_2$: qkd\_network from controller 2};
+    \node[qn] (x)  at (-5.3,0) {$X$};
+    \node[qn] (s1) at (-3.2,0) {$R_1$};
+    \node[qn,fill=green!4] (b1n) at (-1.1,0) {$B_1$};
+    \node[qn,fill=green!4] (b2n) at (1.1,0)  {$B_2$};
+    \node[qn] (s2) at (3.2,0)  {$R_2$};
+    \node[qn] (z)  at (5.3,0)  {$Z$};
+    \draw[thick] (x) -- (s1) -- (b1n);
+    \draw[thick] (b2n) -- (s2) -- (z);
+    \draw[very thick,red!70!black,densely dashed,visible on=<5->] (b1n) -- (b2n);
+    \node[font=\scriptsize,text=red!60!black,fill=white,inner sep=1pt,visible on=<5->] at (0,-1.6) {$E_{\text{inter}}$ (border node)};
+  \end{tikzpicture}
+  \end{adjustbox}}%
+  \end{center}
+  \narr{\only<1>{The vertices are the SD-QKD nodes \texttt{qkdn}.}%
+        \only<2>{Each node carries its QKD modules \texttt{qkdi}; physical links join two modules.}%
+        \only<3>{The service link is a logical key association, possibly multi-hop; endpoints are \texttt{leafref}s.}%
+        \only<4>{The orchestrator reads one tree per domain\ldots}%
+        \only<5>{\ldots and joins them at the border node: $E_{\text{inter}}$ is known only to the orchestrator.}}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Inventory: augment and the key leaves
+% ------------------------------------------------------------------------------
+\begin{frame}[fragile]{Inventory: What Is There, and in Which State?}
+  \texttt{etsi-qkd-sdn-inventory} (§5.2) creates \textbf{no new tree}: it \texttt{augment}s the topology one.
+\begin{lstlisting}[language=yang]
+module etsi-qkd-sdn-inventory {
+  import etsi-qkd-sdn-topology { prefix qkdnw-tplg; }
+  augment "/qkdnw-tplg:qkd_network/.../qkdnw-tplg:qkdn" {
+    uses qkdn_details;  uses etsi-qkdn:qkdn_status;   // version, location, KME_ip_port
+  }
+  augment ".../qkdnw-tplg:qkd_phys_links/qkdnw-tplg:phys_link" {
+    uses phys_link_details;  uses phys_link_status;   // enable, wavelength, performance
+  }
+}
+\end{lstlisting}
+  \begin{itemize}
+    \item<2-> \texttt{qkdn\_location\_id}: where each QKD node is $\Rightarrow$ address matching (step 2).
+    \item<3-> \texttt{eskr}: how much key a link can still deliver $\Rightarrow$ candidate paths (step 3).
+    \item<4-> \texttt{KME\_ip\_port}: passed to the OTN controller, where the SAEs fetch the keys (step 5).
+    \item<5-> \textbf{Notifications} (§5.5): \texttt{sdqkdn\_new}, \texttt{\_perf\_update}, \texttt{\_overloaded}, \texttt{alarm}, \texttt{event} $\Rightarrow$ no polling.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Inventory on the graph
+% ------------------------------------------------------------------------------
+\begin{frame}{Inventory Leaves on the Topology Graph}
+  \begin{center}
+  \begin{adjustbox}{max width=\textwidth,max totalheight=0.74\textheight}
+  \begin{tikzpicture}[
+      inv/.style={draw=teal!70!black,fill=teal!8,rounded corners,align=left,font=\scriptsize\ttfamily,inner sep=3pt},
+      con/.style={teal!70!black,thick}]
+    \node[box,fill=blue!8,minimum width=3.2cm] (orch) at (3.6,4.6) {SDN orchestrator};
+    \draw[dashed,green!50!black,rounded corners] (-6.6,-3.3) rectangle (6.6,3.1);
+    \node[ann,text=green!40!black,anchor=north west] at (-6.5,3.05) {qkd\_network};
+    \node[qn] (a)  at (-4.5,0) {$A$};
+    \node[qn] (r1) at (-1.5,0) {$R_1$};
+    \node[qn] (r2) at (1.5,0)  {$R_2$};
+    \node[qn] (b)  at (4.5,0)  {$B$};
+    \node[qi] (a1)  at (a.east)  {};
+    \node[qi] (r1w) at (r1.west) {};  \node[qi] (r1e) at (r1.east) {};
+    \node[qi] (r2w) at (r2.west) {};  \node[qi] (r2e) at (r2.east) {};
+    \node[qi] (b1)  at (b.west)  {};
+    \draw[thick] (a1) -- (r1w);
+    \draw[thick] (r1e) -- coordinate (mid) (r2w);
+    \draw[thick] (r2e) -- (b1);
+    \draw[line width=2pt,green!50!black] (a.north) to[bend left=25] coordinate[pos=0.5] (top) (b.north);
+    \node[inv,visible on=<2->] (ia) at (-4.5,-2.2) {qkdn\_location\_id\\KME\_ip\_port\\qkdn\_status};
+    \draw[con,visible on=<2->] (ia) -- (a.south);
+    \node[st,visible on=<2->] at ([xshift=-2mm]ia.north west) {2};
+    \node[st,visible on=<2->] at ([xshift=-2mm]ia.south west) {5};
+    \node[inv,visible on=<3->] (ip) at (0,-2.2) {performance: skr, eskr, QBER\\wavelength, enable\\phys\_link\_status};
+    \draw[con,visible on=<3->] (ip) -- (mid);
+    \node[st,visible on=<3->] at ([xshift=-2mm]ip.north west) {3};
+    \node[inv,visible on=<4->] (is) at (0,2.45) {bandwidth, performance, path\_restoration, svc\_link\_status};
+    \draw[con,visible on=<4->] (is) -- (top);
+    \node[inv,visible on=<4->] (ii) at (4.5,-2.2) {qkdi\_type, qkdi\_model\\qkdi\_status};
+    \draw[con,visible on=<4->] (ii) -- (b1);
+    \draw[->,thick] (2.8,4.2) -- node[left,font=\scriptsize,align=right]{GET on qkd\_network\\(topology + inventory)} (2.8,3.1);
+    \draw[->,thick,dashed,red!70!black,visible on=<5->] (4.4,3.1) -- node[right,font=\scriptsize,text=red!60!black,align=left]{notifications (§5.5)} (4.4,4.2);
+  \end{tikzpicture}
+  \end{adjustbox}
+  \end{center}
+  \narr{\only<1>{The same graph of the topology, read by the orchestrator.}%
+        \only<2>{Nodes: location and KME address, used in steps 2 and 5.}%
+        \only<3>{Physical links: performance, including the available key \texttt{eskr} (step 3).}%
+        \only<4>{Service links and QKD modules get their state too.}%
+        \only<5>{Changes reach the orchestrator as notifications, without polling.}}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Connectivity: the tree and the RPCs
+% ------------------------------------------------------------------------------
+\begin{frame}[fragile]{Connectivity: How Do I Serve an Application?}
+  \texttt{etsi-qkd-sdn-connectivity} (§5.3--5.4): the module through which the orchestrator \textbf{acts}.
+\begin{lstlisting}
+connectivity_service/qkd_service/qkd_app* [app_id]
+ +-- (application data from QKD 015: status, type, QoS, statistics)
+ +-- app_mapped_svc_link
+      +-- svc_link_and_qkdn_ids   svc_link_id_ref + endpoints (node, interface)
+      +-- path_constraints        include_nodes*, exclude_nodes*
+      +-- candidate_paths         candidate_path* [path_id]  (path_id = rank)
+      +-- deploy_path             path_id + phys_links* of the chosen path
+\end{lstlisting}
+  \pause
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}l L@{}}
+    \toprule
+    \textbf{RPC} & \textbf{What it does} \\
+    \midrule
+    \texttt{create-service-link-id-for-app} & creates the service link, returns \texttt{svc\_link\_id} (step 3) \\
+    \texttt{create-/update-candidate-paths-per-service-link-for-app} & candidate paths with QoS and constraints (step 3) \\
+    \texttt{deploy-a-candidate-path-per-service-link-for-app} & activates the chosen \texttt{path\_id} (step 4) \\
+    \texttt{app-registration} & registers the application on the service link (step 5) \\
+    \texttt{delete-deployed-path-per-service-link-for-app} & releases the path at the end \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Connectivity: the workflow with the real names
+% ------------------------------------------------------------------------------
+\begin{frame}{The Workflow with the Real YANG Names}
+  \begin{center}
+  \begin{adjustbox}{max width=\textwidth,max totalheight=0.78\textheight}
+  \begin{tikzpicture}[font=\scriptsize,rpc/.style={font=\tiny\ttfamily}]
+    \def\xA{0}\def\xO{3.0}\def\xQ{10.0}\def\xT{13.6}
+    \node[actor,minimum width=2.3cm] at (\xA,0) {Administrator};
+    \node[actor,minimum width=2.3cm,fill=blue!8] at (\xO,0) {Orchestrator};
+    \node[actor,minimum width=2.3cm,fill=green!8] at (\xQ,0) {QKD controller};
+    \node[actor,minimum width=2.3cm,fill=orange!10] at (\xT,0) {OTN controller};
+    \foreach \x in {\xA,\xO,\xQ,\xT} \draw[gray] (\x,-0.5) -- (\x,-10.6);
+    \draw[msg,visible on=<1->] (\xA,-1.1) -- node[above]{request ($X$, $Y$, QoS)} (\xO,-1.1);
+    \draw[msg,visible on=<2->] (\xO,-1.6) -- ++(0.4,0) -- ++(0,-0.4) -- (\xO,-2.0);
+    \node[right,align=left,visible on=<2->] at (\xO+0.45,-1.8) {address matching with \texttt{qkdn\_location\_id}\\(topology + inventory, already read)};
+    \draw[blue!60,rounded corners,visible on=<3->] (\xO-0.3,-2.6) rectangle (\xQ+0.3,-5.0);
+    \node[blue!60,anchor=south west,font=\tiny\itshape,wl,visible on=<3->] at (\xO-0.25,-2.55) {repeatable with \texttt{update-candidate-paths-per-service-link-for-app}};
+    \draw[msg,visible on=<3->] (\xO,-3.0) -- node[above,rpc]{create-service-link-id-for-app} (\xQ,-3.0);
+    \draw[ret,visible on=<3->] (\xQ,-3.5) -- node[above,rpc]{svc\_link\_id} (\xO,-3.5);
+    \draw[msg,visible on=<3->] (\xO,-4.1) -- node[above,rpc]{create-candidate-paths-per-service-link-for-app} (\xQ,-4.1);
+    \draw[ret,visible on=<3->] (\xQ,-4.6) -- node[above,font=\tiny]{\texttt{candidate\_path} list (\texttt{path\_id} = rank, \texttt{phys\_links})} (\xO,-4.6);
+    \draw[msg,visible on=<4->] (\xO,-5.7) -- node[above,rpc]{deploy-a-candidate-path-per-service-link-for-app (path\_id)} (\xQ,-5.7);
+    \draw[msg,visible on=<4->] (\xQ,-6.1) -- ++(0.4,0) -- ++(0,-0.4) -- (\xQ,-6.5);
+    \node[right,align=left,visible on=<4->] at (\xQ+0.45,-6.3) {key relay\\along the path};
+    \draw[ret,visible on=<4->] (\xQ,-7.1) -- node[above]{keys ready} (\xO,-7.1);
+    \draw[msg,visible on=<5->] (\xO,-7.9) -- node[above,font=\tiny]{\texttt{app-registration} (\texttt{qkd\_app} on \texttt{svc\_link\_id})} (\xQ,-7.9);
+    \draw[ret,red!70!black,visible on=<5->] (\xQ,-8.5) -- node[above,rpc,text=red!60!black]{sdqkdn\_application\_deployed} (\xO,-8.5);
+    \draw[msg,visible on=<5->] (\xO,-9.4) -- node[above,wl]{\texttt{KME\_ip\_port}: OTN nodes may fetch the keys} (\xT,-9.4);
+    \draw[msg,gray,visible on=<6->] (\xO,-10.2) -- node[above,rpc,text=gray]{delete-deployed-path-per-service-link-for-app} (\xQ,-10.2);
+    \foreach \n/\y in {1/-1.1,2/-1.8,3/-3.0,4/-5.7,5/-7.9}
+      \node[st,visible on=<\n->] at (-1.55,\y) {\n};
+    \node[font=\tiny\itshape,text=gray,visible on=<6->] at (-1.55,-10.2) {end};
+  \end{tikzpicture}
+  \end{adjustbox}
+  \end{center}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Real-world deployments
+% ------------------------------------------------------------------------------
+\begin{frame}{Real-World Deployments}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \begin{block}{KOREN (Sim et al.)}
+        \footnotesize
+        First 018-compliant orchestrator (2020--2022). Two operators, two vendors, one controller each.
+        \begin{itemize}
+          \item Border nodes with two KMSs.
+          \item Border chosen in advance, one segment per controller.
+          \item Extension: multi-segment app type; handover via GS QKD 020.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \pause
+    \begin{column}{0.32\textwidth}
+      \begin{block}{Politecnico di Milano}
+        \footnotesize
+        Vicario (2025): hierarchical control for metro networks.
+        \begin{itemize}
+          \item ONOS domain controllers, 015 towards the nodes.
+          \item 018 via RESTCONF to a Python orchestrator.
+          \item Whole 015 $\to$ 018 stack in open software.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \pause
+    \begin{column}{0.32\textwidth}
+      \begin{block}{MadQCI (Madrid)}
+        \footnotesize
+        Real network: dozens of multi-vendor modules, $>130$ km, on the production optical network.
+        \begin{itemize}
+          \item Control based on 015.
+          \item 018 still \emph{work in progress} for inter-domain orchestration.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% Conclusions
+% ------------------------------------------------------------------------------
+\begin{frame}{Conclusions}
+  \begin{itemize}
+    \item<1-> \textbf{UC4} asked for QKD in the operator's backbone, sharing its fibre and managed with its existing tools.
+    \item<2-> \textbf{GS QKD 018} answers the management need:
+      \begin{itemize}
+        \item each QKD domain becomes an abstract graph (\textbf{topology});
+        \item its key resources are monitored (\textbf{inventory});
+        \item services are provisioned with a clear split of roles (\textbf{connectivity}): the controller \emph{proposes}, the orchestrator \emph{decides}.
+      \end{itemize}
+    \item<3-> \textbf{Security:} keys never pass through controller or orchestrator; they only see key rates and KME addresses.
+    \item<4-> \textbf{Maturity:} domain control (015) is mature; multi-domain orchestration (018) still needs extensions (border handover) before it works between operators.
+  \end{itemize}
+\end{frame}
+
+\end{document}
