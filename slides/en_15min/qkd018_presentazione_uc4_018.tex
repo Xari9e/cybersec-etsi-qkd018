@@ -337,29 +337,50 @@
 
 % SLIDE 6
 \begin{frame}{Key Association Links \& Application QoS}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{block}{Key Association Link (\texttt{qkd\_link})}
-        Logical key-sharing relationship between two remote SD-QKD nodes:
-        \begin{itemize}
-          \item \textbf{\texttt{PHYS} (Physical):} Direct quantum channel + classical channel between two nodes.
-          \item \textbf{\texttt{VIRT} (Virtual):} Multi-hop key relay across intermediate trusted nodes.
-          \item Configured hop-by-hop via \texttt{virt\_prev\_hop} and \texttt{virt\_next\_hop} on nodes with \texttt{key\_relay\_mode\_enable = true}.
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \pause
-      \begin{exampleblock}{QKD Applications (\texttt{qkd\_app})}
-        Any entity consuming keys from the node's KMS:
-        \begin{itemize}
-          \item \textbf{\texttt{CLIENT}:} External users, HSMs, line encryptors, security protocols.
-          \item \textbf{\texttt{INTERNAL}:} Network-internal tasks, including \textbf{virtual-link key relay} (\texttt{virt\_bandwidth}).
-          \item \textbf{QoS profile (\texttt{app\_qos}):} \texttt{min}/\texttt{max\_bandwidth} (bit/s), delivery \texttt{jitter} (ms), key \texttt{ttl}, and sharing policy.
-        \end{itemize}
-      \end{exampleblock}
-    \end{column}
-  \end{columns}
+  \begin{center}
+  \begin{adjustbox}{max width=\textwidth,max totalheight=0.74\textheight}
+  \begin{tikzpicture}[
+    st/.style={circle,draw,fill=white,inner sep=0.8pt,font=\tiny\bfseries},
+    phys/.style={line width=1.5pt,NavyPrimary},
+    keyuse/.style={<->,thick,dashed,TealAccent}]
+    \node[box,fill=green!8,minimum width=2.7cm] (A) at (-5,0) {SD-QKD node $A$\\{\scriptsize KMS}};
+    \node[box,fill=green!8,minimum width=2.7cm] (R) at (0,0) {trusted node $R$\\{\scriptsize KMS, key relay}};
+    \node[box,fill=green!8,minimum width=2.7cm] (B) at (5,0) {SD-QKD node $B$\\{\scriptsize KMS}};
+    \draw[phys] (A) -- node[lbl]{\texttt{PHYS}} node[below=2.5mm,font=\tiny,align=center]{quantum +\\classical channel} (R);
+    \draw[phys] (R) -- node[lbl]{\texttt{PHYS}} node[below=2.5mm,font=\tiny,align=center]{quantum +\\classical channel} (B);
+    \draw[line width=1.5pt,dashed,CoralAlert,visible on=<2->] (A.north) to[out=30,in=150]
+      node[lbl]{\texttt{VIRT} $A$--$B$: multi-hop key relay} (B.north);
+    \node[font=\tiny\ttfamily,align=center,visible on=<2->] at (0,1.0)
+      {key\_relay\_mode\_enable = true\\virt\_prev\_hop = A\\virt\_next\_hop = B};
+    \node[box,fill=gray!10,minimum width=3cm,visible on=<3->] (cA) at (-5,-2.3)
+      {\texttt{CLIENT} app\\{\scriptsize HSM, line encryptor, protocol}};
+    \node[box,fill=gray!10,minimum width=3cm,visible on=<3->] (iR) at (0,-2.3)
+      {\texttt{INTERNAL} app\\{\scriptsize virtual-link relay (\texttt{virt\_bandwidth})}};
+    \node[box,fill=gray!10,minimum width=3cm,visible on=<3->] (cB) at (5,-2.3)
+      {\texttt{CLIENT} app\\{\scriptsize peer end of the same service}};
+    \draw[keyuse,visible on=<3->] (cA) -- node[right,font=\scriptsize]{keys} (A);
+    \draw[keyuse,visible on=<3->] (iR) -- node[right,font=\scriptsize]{keys} (R);
+    \draw[keyuse,visible on=<3->] (cB) -- node[right,font=\scriptsize]{keys} (B);
+    \node[box,fill=yellow!15,minimum width=9cm,font=\scriptsize,visible on=<4->] (qos) at (0,-4.1)
+      {\texttt{app\_qos}: \texttt{min}/\texttt{max\_bandwidth} (bit/s), delivery \texttt{jitter} (ms), key \texttt{ttl}, sharing policy};
+    \draw[densely dotted,thick,visible on=<4->] (cA.south) |- (qos.west);
+    \draw[densely dotted,thick,visible on=<4->] (cB.south) |- (qos.east);
+    \draw[densely dotted,thick,visible on=<4->] (iR.south) -- (qos.north);
+    \node[st] at (-2.5,0.55) {1};
+    \node[st] at (2.5,0.55) {1};
+    \node[st,visible on=<2->] at (-3.4,1.55) {2};
+    \node[st,visible on=<3->] at (-5.45,-1.15) {3};
+    \node[st,visible on=<3->] at (-0.45,-1.15) {3};
+    \node[st,visible on=<3->] at (4.55,-1.15) {3};
+    \node[st,visible on=<4->] at (-4.0,-3.4) {4};
+  \end{tikzpicture}
+  \end{adjustbox}
+  \end{center}
+  \par\vspace{2pt}\centering{\small
+    \only<1>{(1) \texttt{qkd\_link} \texttt{PHYS}: direct quantum + classical channel between two SD-QKD nodes.}%
+    \only<2>{(2) \texttt{qkd\_link} \texttt{VIRT}: keys relayed hop by hop through trusted nodes ($R$ has relay mode on).}%
+    \only<3>{(3) \texttt{qkd\_app}: any entity consuming keys from a node's KMS, \texttt{CLIENT} (external) or \texttt{INTERNAL} (relay).}%
+    \only<4>{(4) Every \texttt{qkd\_app} has a QoS profile (\texttt{app\_qos}) that the controller must honour.}}\par
 \end{frame}
 
 % SLIDE 7
