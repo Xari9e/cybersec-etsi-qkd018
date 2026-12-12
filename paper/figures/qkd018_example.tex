@@ -1,0 +1,62 @@
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[site/.style={box,fill=gray!5,minimum width=2.6cm}]
+  \node[font=\small\bfseries] at (0,0.9) {(a) Endpoints in the same QKD domain (single-domain provisioning)};
+  \node[box,fill=blue!8,minimum width=3.2cm] (orch) at (0,0) {SDN orchestrator};
+  \node[box,fill=green!8,minimum width=2.6cm] (qc) at (-2.6,-1.6)
+       {QKD controller};
+  \node[box,fill=orange!10,minimum width=2.6cm] (oc) at (2.6,-1.6)
+       {OTN controller};
+  \draw[<->,very thick,red!70!black] (orch) -- node[lbl]{018} (qc);
+  \draw[<->,thick] (orch) -- node[lbl]{NBI} (oc);
+  \draw[dashed,green!50!black,rounded corners] (-5,-4.1) rectangle (5,-2.7);
+  \node[font=\scriptsize,text=green!40!black,anchor=north] at (0,-4.1)
+       {QKD domain};
+  \node[site] (x) at (-3.4,-3.4) {site $X$\\SAE + QKD node};
+  \node[site] (y) at (3.4,-3.4) {site $Y$\\SAE + QKD node};
+  \draw[line width=2pt,green!50!black] (x) -- node[above,font=\scriptsize,text=black]
+       {one service link} (y);
+\end{tikzpicture}
+
+\vspace{6mm}
+
+\begin{tikzpicture}[site/.style={box,fill=gray!5,minimum width=2.4cm}]
+  \node[font=\small\bfseries] at (0,0.9) {(b) Endpoints in different QKD domains (multi-domain provisioning)};
+  \node[box,fill=blue!8,minimum width=3.2cm] (orch) at (0,0) {SDN orchestrator};
+  \node[box,fill=green!8,minimum width=2.4cm] (qc1) at (-4.4,-1.6)
+       {QKD controller\\domain 1};
+  \node[box,fill=green!8,minimum width=2.4cm] (qc2) at (0,-1.6)
+       {QKD controller\\domain 2};
+  \node[box,fill=orange!10,minimum width=2.4cm] (oc) at (4.4,-1.6)
+       {OTN controller};
+  \draw[<->,very thick,red!70!black] (orch) -- node[lbl]{018} (qc1);
+  \draw[<->,very thick,red!70!black] (orch) -- node[lbl]{018} (qc2);
+  \draw[<->,thick] (orch) -- node[lbl]{NBI} (oc);
+  \draw[dashed,green!50!black,rounded corners] (-6.7,-4.1) rectangle (0,-2.7);
+  \draw[dashed,green!50!black,rounded corners] (0,-4.1) rectangle (6.7,-2.7);
+  \node[font=\scriptsize,text=green!40!black,anchor=north] at (-3.2,-4.1)
+       {QKD domain 1 (vendor A)};
+  \node[font=\scriptsize,text=green!40!black,anchor=north] at (3.2,-4.1)
+       {QKD domain 2 (vendor B)};
+  \node[site] (x) at (-4.9,-3.4) {site $X$\\SAE + QKD node};
+  \node[site,minimum width=1.1cm,fill=green!4] (k1) at (-0.7,-3.4) {KMS 1};
+  \node[site,minimum width=1.1cm,fill=green!4] (k2) at (0.7,-3.4) {KMS 2};
+  \node[font=\scriptsize,fill=white,inner sep=1pt] at (0,-2.7) {border node};
+  \node[site] (z) at (4.9,-3.4) {site $Z$\\SAE + QKD node};
+  \draw[line width=2pt,green!50!black] (x) -- node[above,font=\scriptsize,text=black]
+       {service link 1} (k1);
+  \draw[line width=2pt,green!50!black] (k2) -- node[above,font=\scriptsize,text=black]
+       {service link 2} (z);
+\end{tikzpicture}
+\caption[UC4 example: same domain and different domains]{UC4 example.
+(a) The two OTN sites that need keys are served by the same QKD domain: the
+orchestrator matches each OTN node with the QKD node in the same site, asks
+the QKD controller for one service link $X$--$Y$, and tells the OTN
+controller where its nodes can fetch the keys. (b) The sites belong to
+different QKD domains (e.g.\ two vendors), which meet at a border node
+hosting one KMS per domain: the orchestrator chooses the border node and
+asks each controller for its own segment, composing two service links. How
+the key is handed over at the border node is not specified by GS~QKD~018
+and needs extensions (e.g.\ GS~QKD~020~\cite{qkd020}).}
+\label{fig:example}
+\end{figure}

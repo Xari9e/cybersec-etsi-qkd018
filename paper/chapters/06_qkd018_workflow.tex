@@ -1,0 +1,99 @@
+\subsection{Provisioning workflows}
+\label{sec:workflow}
+
+Clause 6 of GS~QKD~018, \emph{Sequence diagrams and workflows}~\cite{qkd018},
+ties the information to the service life cycle. When the QKD
+network is introduced, the orchestrator acquires its topology (§5.1);
+during operation it receives status and inventory, on demand or
+periodically (§5.2); after a service is activated it monitors its status
+(§5.3); at any time it receives notifications (§5.5).
+
+What remains to be seen is how a QKD service is actually delivered through
+the orchestrator. We first follow the single-domain case described in §6.2
+of the standard, then extend it to several QKD domains; the YANG modules
+that implement each step are the subject of §\ref{sec:yang018}.
+
+\subsubsection{Single-domain provisioning}
+\label{sec:singledomain}
+
+Here ``single-domain'' means a single \emph{QKD} domain, case (a) of
+Fig.~\ref{fig:example}. The service still involves the OTN, a second
+domain with its own controller, and the two controllers do not talk to each
+other: the orchestrator is needed to bind the QKD network to the network it
+has to protect. The workflow is the one of~\cite[§6.2]{qkd018}
+(Fig.~\ref{fig:sd-seq}).
+
+\begin{enumerate}
+  \item \textbf{Request.} The administrator asks the orchestrator for a key
+        service between the SAEs in the OTN nodes of $X$ and $Y$, with its
+        QoS (e.g.\ the key rate).
+  \item \textbf{Address matching.} The orchestrator identifies the
+        controllers involved and matches each OTN node with the QKD node in
+        the same site. It already knows the QKD nodes, thanks to the
+        topology and inventory exposed by the QKD controller.
+  \item \textbf{Service link and candidate paths.} It asks the QKD
+        controller to create a service link $X$--$Y$ and to compute paths,
+        with the desired constraints. The controller assigns an
+        \texttt{svc\_link\_id} and answers with candidate paths, each with a
+        priority; the request can be repeated with different constraints.
+  \item \textbf{Deployment.} The orchestrator chooses one path and asks to
+        deploy it. The nodes generate keys and relay them hop by hop along
+        the path (GS~QKD~015) until both ends are ready.
+  \item \textbf{Activation.} Once deployment is confirmed, the orchestrator
+        provisions the application on the service link and tells the OTN
+        controller that its nodes in $X$ and $Y$ may fetch the keys from the
+        KMEs of their own site (GS~QKD~004/014).
+\end{enumerate}
+Note the parallel with the virtual-link workflow of 015: there the
+controller computed and configured the path on its own, here it
+\emph{proposes} paths and waits for the orchestrator's choice.
+Fig.~\ref{fig:sd-map} shows the same steps on the block map.
+
+\input{figures/qkd018_sd_seq}
+\input{figures/qkd018_sd_map}
+
+\subsubsection{Multi-domain provisioning}
+\label{sec:multidomain}
+
+Take now case (b) of Fig.~\ref{fig:example}: the OTN sites $X$ and $Z$ are
+served by two QKD domains from different vendors, each with its own
+controller, which meet at a border node $B$. Neither controller sees the
+other domain, so the orchestrator must also join the pieces. The flow
+extends the single-domain one (Fig.~\ref{fig:md-seq}): steps 3 and 4 are
+repeated in each domain, and a new step appears, the handover at the border
+node.
+
+\begin{enumerate}
+  \item \textbf{Request.} The administrator asks the orchestrator for a key
+        service between the SAEs in $X$ and $Z$, with its QoS (e.g.\ the
+        key rate).
+  \item \textbf{Matching and route.} The orchestrator matches each OTN node
+        with the QKD node in the same site (\emph{address matching}). Then,
+        on its multi-domain view, it chooses the end-to-end route: which
+        domains to cross and through which border node.
+  \item \textbf{One segment per domain.} It asks each controller for a
+        service link on its own segment ($X$--$B$ and $B$--$Z$), with
+        constraints so that both segments end on $B$ with compatible
+        bandwidth. Each controller answers with candidate paths inside its
+        domain; the request can be repeated with different constraints.
+  \item \textbf{Deployment.} The orchestrator chooses one path per domain
+        and asks to deploy it. Inside each domain the nodes generate keys
+        and relay them hop by hop (GS~QKD~015) until both ends of the
+        segment are ready.
+  \item \textbf{Handover at the border.} At $B$ the key must pass from the
+        KMS of domain~1 to the KMS of domain~2. GS~QKD~018 does not specify
+        this step: in the KOREN deployment~\cite{sim2023} it uses the
+        KMS--KMS interface of GS~QKD~020~\cite{qkd020} and an extension of
+        the 018 model (§\ref{sec:sim}).
+  \item \textbf{Activation.} The orchestrator provisions the application on
+        both segments and tells the OTN controller that its nodes in $X$
+        and $Z$ may fetch the keys from the KMEs of their own site
+        (GS~QKD~004/014).
+\end{enumerate}
+The controllers keep computing and configuring inside their own domains;
+the orchestrator only chooses among their proposals and binds the
+segments together. Fig.~\ref{fig:md-map} shows the same steps on the block
+map, with the path actually followed by the key.
+
+\input{figures/qkd018_md_seq}
+\input{figures/qkd018_md_map}

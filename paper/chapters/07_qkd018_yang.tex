@@ -1,0 +1,307 @@
+\subsection{The YANG modules}
+\label{sec:yang018}
+
+The workflows of §\ref{sec:workflow} take for granted that the orchestrator
+knows the network: which nodes each domain contains, how they are linked to
+each other, in which state they are, how much key they can still deliver.
+The YANG modules of GS~QKD~018 are the most precise and practical
+description of this knowledge.
+
+Annex~A (normative) turns the model into three YANG~1.1 modules, published
+on ETSI Forge~\cite{qkd018yang}. With the constructs seen in
+§\ref{sec:yang-anatomia} their structure is quick to read. The modules
+import \texttt{etsi-qkd-sdn-node} and \texttt{etsi-qkd-node-types} from
+GS~QKD~015 to reuse their types (identifiers, link types, application QoS):
+018 does not reinvent the node, it provides an abstract view of the whole
+domain. Each module answers one question (Table~\ref{tab:moduli}).
+
+\begin{table}[tbp]
+\centering\small
+\caption{The three YANG modules of GS~QKD~018. The last column gives the
+steps of the provisioning workflow (§\ref{sec:singledomain}) in which each
+module is used.}
+\label{tab:moduli}
+\begin{tabularx}{\textwidth}{@{}l L l L l@{}}
+\toprule
+\textbf{Module} & \textbf{Question} & \textbf{Clause} & \textbf{Data} &
+\textbf{Steps} \\
+\midrule
+topology & What does the network look like? & §5.1 &
+structure (graph of nodes, physical and service links) & 2, 3 \\
+inventory & How many resources, in which state? & §5.2, §5.5 &
+status, performance, configuration, location, KME address, notifications
+& 2, 3, 5 \\
+connectivity & How do I serve an application end to end? & §5.3, §5.4, §6.2 &
+applications, path constraints, candidate paths, RPCs & 3, 4, 5 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The three modules form a chain: \emph{topology} (the skeleton) $\to$
+\emph{inventory} (what is there and in which state) $\to$
+\emph{connectivity} (what is done with it). The inventory does not create a
+new tree: it \texttt{augment}s the topology one, adding status and
+performance to the same nodes and links. The connectivity builds the
+applications on top of the service links of the topology, which it
+references through \texttt{leafref}s. Together they cover the workflow of
+§\ref{sec:singledomain} (Fig.~\ref{fig:yang-overview}): topology and
+inventory tell the orchestrator which QKD nodes exist and where they are
+(step~2), how much key each link can still deliver (step~3) and where the
+SAEs will fetch the keys (step~5); the connectivity module provides the
+RPCs for steps~3--5. Step~1 and the dialogue with the OTN controller stay
+outside the model.
+
+\input{figures/qkd018_yang_overview}
+
+\subsubsection{Topology: what does the network look like?}
+\label{sec:topology}
+
+The module \texttt{etsi-qkd-sdn-topology} (prefix \texttt{qkdnw-tplg},
+§5.1) describes only the structure, i.e.\ who is connected to whom. It
+declares a single root container, \texttt{qkd\_network}, which represents
+the QKD network of the domain and contains the nodes
+(\texttt{sdqkd\_nodes}) and the links (\texttt{qkd\_links}); it is not a
+separate module but the entry point of the tree:
+\begin{lstlisting}
+qkd_network                                      root container of the module
+ +-- sdqkd_nodes
+ |    +-- qkdn* [qkdn_id]                          SD-QKD nodes
+ |         +-- qkd_interfaces/qkdi* [qkdi_id]      QKD modules
+ +-- qkd_links
+      +-- qkd_phys_links/phys_link* [phys_link_id]  physical links
+      |    +-- link_type
+      |    +-- phys_link_local_qkdn   (qkdn_id_ref, qkdi_id_ref)
+      |    +-- phys_link_remote_qkdn  (qkdn_id_ref, qkdi_id_ref)
+      +-- qkd_svc_links/svc_link* [svc_link_id]     service links
+           +-- ... local/remote endpoints as above
+\end{lstlisting}
+Compared with 015 the point of view changes: there is no longer a tree per
+node, but a single tree for the whole network of the domain. Abstractly it
+is a graph $G=(V,E)$ with $V$ the set of \texttt{qkdn} nodes (each with its
+QKD modules \texttt{qkdi}) and $E = E_{\text{phys}}\cup E_{\text{svc}}$,
+where \texttt{phys\_link}s represent physical adjacencies and
+\texttt{svc\_link}s the logical key associations of §\ref{sec:qkd018},
+possibly multi-hop. Endpoints are \texttt{leafref}s, i.e.\ validated
+references to a (node, interface) pair that exists in the same tree: a link
+can never point to a node that is not there.
+
+When a QKD domain is introduced, the orchestrator reads this tree from its
+controller (e.g.\ a RESTCONF \texttt{GET} on \texttt{qkd\_network},
+§\ref{sec:protocolli}) and obtains the graph $G_i$ of domain $i$. Then it
+composes its own multi-domain view
+\begin{equation}
+  G = \Big(\bigcup_i V_i,\; \bigcup_i E_i \,\cup\, E_{\text{inter}}\Big),
+\end{equation}
+where $E_{\text{inter}}$ are the adjacencies between domains at the border
+nodes: no single controller describes them, only the orchestrator puts them
+together (Fig.~\ref{fig:topology}).
+
+\input{figures/qkd018_topology}
+
+\subsubsection{Inventory: what is there, and in which state?}
+\label{sec:inventory}
+
+The topology says who is connected to whom, but not in which state nodes
+and links are. This is the job of \texttt{etsi-qkd-sdn-inventory} (prefix
+\texttt{qkdnw-invt}, §5.2), which does not create a new tree but
+\texttt{augment}s the topology tree, adding leaves to elements already
+defined (Table~\ref{tab:inventory}). It is a textbook use of
+\texttt{augment}: those interested only in the structure implement the
+topology, those who also want the state add the inventory without
+duplicating anything.
+
+In YANG the dependency is explicit: the module imports the topology and
+adds its leaves with \texttt{augment} statements, each targeting a node of
+the topology tree by its absolute path. Simplified excerpt:
+\begin{lstlisting}[language=yang]
+module etsi-qkd-sdn-inventory {
+  prefix qkdnw-invt;
+  import etsi-qkd-sdn-node     { prefix etsi-qkdn; }
+  import etsi-qkd-sdn-topology { prefix qkdnw-tplg; }
+  ...
+  augment "/qkdnw-tplg:qkd_network/qkdnw-tplg:sdqkd_nodes"
+        + "/qkdnw-tplg:qkdn" {
+    uses qkdn_details;          // version, capabilities, KME_ip_port...
+    uses etsi-qkdn:qkdn_status;
+  }
+  augment "/qkdnw-tplg:qkd_network/qkdnw-tplg:qkd_links"
+        + "/qkdnw-tplg:qkd_phys_links/qkdnw-tplg:phys_link" {
+    uses phys_link_details;     // enable, wavelength, performance
+    uses phys_link_status;
+  }
+}
+\end{lstlisting}
+With both modules loaded, a tool such as \texttt{pyang -f tree} shows a
+single tree: the added leaves appear inside the topology one, marked with
+the \texttt{qkdnw-invt:} prefix of the module that defines them.
+\begin{lstlisting}
+qkd_network
+ +-- sdqkd_nodes
+ |    +-- qkdn* [qkdn_id]
+ |         +-- qkdn_id
+ |         +-- qkd_interfaces/qkdi* [qkdi_id] ...
+ |         +-- qkdnw-invt:qkdn_version
+ |         +-- qkdnw-invt:qkdn_location_id
+ |         +-- qkdnw-invt:KME_ip_port   (KME_ip, KME_port)
+ |         +-- qkdnw-invt:qkdn_status
+ +-- qkd_links
+      +-- qkd_phys_links/phys_link* [phys_link_id]
+           +-- phys_link_id
+           +-- link_type
+           +-- phys_link_local_qkdn, phys_link_remote_qkdn
+           +-- qkdnw-invt:enable
+           +-- qkdnw-invt:wavelength
+           +-- qkdnw-invt:performance   (skr, eskr, ...)
+           +-- qkdnw-invt:phys_link_status
+\end{lstlisting}
+A controller that implements only the topology exposes the same tree
+without the \texttt{qkdnw-invt:} leaves; an orchestrator that also loads
+the inventory finds them in the same places, without any change to the
+paths it already uses.
+
+\begin{table}[tbp]
+\centering\small
+\caption{Elements added by the inventory module to the topology tree.}
+\label{tab:inventory}
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+\textbf{Element} & \textbf{Added leaves} \\
+\midrule
+\texttt{qkdn} & \texttt{qkdn\_version}, \texttt{qkdn\_capabilities},
+\texttt{qkdn\_location\_id}, \texttt{KME\_ip\_port} (KME IP address and port,
+where SAEs fetch keys via QKD~014), \texttt{qkdn\_status} \\
+\texttt{qkdi} & \texttt{role\_support}, \texttt{qkdi\_model},
+\texttt{qkdi\_type}, \texttt{qkdi\_att\_point}, \texttt{qkdi\_status} \\
+\texttt{phys\_link} & \texttt{enable} (configurable), \texttt{wavelength},
+\texttt{performance} (\texttt{skr}, \texttt{eskr},
+\texttt{expected\_consumption} and the \texttt{phys\_link\_perf} list with
+QBER and SNR), \texttt{phys\_link\_status} \\
+\texttt{svc\_link} & \texttt{bandwidth}, \texttt{performance},
+\texttt{path\_restoration} (\texttt{type} \texttt{AUTOMATIC}/\texttt{MANUAL},
+\texttt{hold\_off\_time} in ms), \texttt{svc\_link\_status} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three of these leaves plug directly into the workflow of
+§\ref{sec:singledomain} (Fig.~\ref{fig:inventory}):
+\begin{itemize}
+  \item \texttt{qkdn\_location\_id} tells where each QKD node is, so the
+        orchestrator can pair it with the OTN node in the same site
+        (step~2, address matching);
+  \item \texttt{eskr}, the effective secret key rate of a link, tells how
+        much key it can still deliver: a path can carry a new service only
+        if its links have enough of it, according to the admissibility
+        constraint in~\eqref{eq:path015} (step~3, candidate paths);
+  \item \texttt{KME\_ip\_port} is the address the orchestrator passes to
+        the OTN controller, so that the SAEs know where to fetch the keys
+        (step~5).
+\end{itemize}
+
+The module also defines the notifications that implement the reactive part
+of §5.5 and keep the orchestrator's view up to date without polling:
+\texttt{sdqkdn\_new}, \texttt{sdqkdn\_interface\_new},
+\texttt{sdqkdn\_phys\_link\_new}, \texttt{sdqkdn\_svc\_link\_new}, the
+\texttt{\_perf\_update} and \texttt{\_overloaded} variants, separate for
+physical and service links (e.g.\ \texttt{sdqkdn\_phys\_link\_overloaded}),
+and the generic \texttt{alarm} and \texttt{event}, which carry status,
+message and severity of nodes, interfaces and links. The node-status
+notifications listed in §5.5 (\texttt{sdqkdn\_operating}, \texttt{\_down},
+\texttt{\_failure}, \texttt{\_out}) have no dedicated \texttt{notification}
+in the module: the status travels in the \texttt{qkdn\_status} field of
+\texttt{alarm} and \texttt{event}.
+
+\input{figures/qkd018_inventory}
+
+\subsubsection{Connectivity: how do I serve an application?}
+\label{sec:connectivity}
+
+Topology and inventory are mostly \emph{read} by the orchestrator.
+\texttt{etsi-qkd-sdn-connectivity} (prefix \texttt{qkdnw-conn},
+§5.3--5.4) is the operational module, the one through which the
+orchestrator \emph{acts}: it manages applications and the paths that serve
+them. Here too there is a single root container,
+\texttt{connectivity\_service}, which contains \texttt{qkd\_service} with
+the list of applications, each tied to the service link that serves it:
+\begin{lstlisting}
+connectivity_service/qkd_service/qkd_app* [app_id]
+ +-- (application data from QKD 015: status, type, QoS, statistics)
+ +-- app_mapped_svc_link
+      +-- svc_link_and_qkdn_ids   svc_link_id_ref + endpoints (node, interface)
+      +-- path_constraints
+      |    +-- include_nodes* [qkdn_id_ref qkdi_id_ref]
+      |    +-- exclude_nodes* [qkdn_id_ref qkdi_id_ref]
+      +-- candidate_paths
+      |    +-- num_of_candidate_paths
+      |    +-- candidate_path* [path_id]   phys_links*  (path_id = rank)
+      +-- deploy_path             path_id + phys_links* of the chosen path
+\end{lstlisting}
+Besides the application data inherited from GS~QKD~015, each
+\texttt{qkd\_app} carries everything the orchestrator needs to steer the
+controller: the service link and its endpoints (as \texttt{leafref}s to
+the topology), the constraints on the path, the candidate paths computed by
+the controller, ranked by \texttt{path\_id}, and the path finally deployed.
+
+The actions are \texttt{rpc}s, and they mirror the provisioning workflow
+step by step:
+\begin{description}[font=\normalfont\ttfamily\footnotesize,style=nextline,leftmargin=1.2em]
+  \item[create-service-link-id-for-app] creates the service link between
+        local and remote node and returns its \texttt{svc\_link\_id}
+        (step~3);
+  \item[create-candidate-paths-per-service-link-for-app] the controller
+        computes candidate paths honouring QoS and the
+        \texttt{include\_nodes}/\texttt{exclude\_nodes} constraints,
+        expressed as (node, interface) pairs (step~3);
+  \item[update-candidate-paths-per-service-link-for-app] recomputation with
+        different constraints (the repeatable part of step~3);
+  \item[deploy-a-candidate-path-per-service-link-for-app] the orchestrator
+        picks a \texttt{path\_id} and the controller activates it (step~4);
+  \item[app-registration] registers the application on the service link
+        (step~5);
+  \item[delete-deployed-path-per-service-link-for-app] releases the path
+        when the service ends.
+\end{description}
+The module's notifications are \texttt{sdqkdn\_application\_new},
+\texttt{sdqkdn\_application\_deployed},
+\texttt{sdqkdn\_application\_qos\_update} and
+\texttt{sdqkdn\_application\_disconnected}, which tell the orchestrator how
+each application is doing.
+
+With these names the flow of Fig.~\ref{fig:sd-seq} can be redrawn: in
+Fig.~\ref{fig:sd-seq-yang} the abstract steps of §\ref{sec:singledomain}
+become concrete calls on the connectivity module, while leaves of topology
+and inventory feed steps 2 and 5. The conceptual point is the
+\textbf{division of roles}: the controller knows its own domain and
+\emph{proposes} paths, the orchestrator has the overall view and
+\emph{decides}.
+
+\input{figures/qkd018_sd_seq_yang}
+
+\subsection{Protocols and security}
+\label{sec:protocolli}
+
+\paragraph{Transport (§8).}
+Like 015, the standard separates the data model (YANG~1.1) from the
+transport protocol, which can be NETCONF~\cite{rfc6241} or
+RESTCONF~\cite{rfc8040}. With RESTCONF every resource is a URI, reads use
+\texttt{GET} and configuration uses \texttt{POST}, \texttt{PUT},
+\texttt{PATCH} and \texttt{DELETE}, with XML or JSON encoding;
+notifications are received by subscribing to the corresponding streams.
+The standard notes that the stateless REST paradigm suits this kind of API.
+As an example, reading the topology and invoking an RPC would look like:
+\begin{lstlisting}
+GET  /restconf/data/etsi-qkd-sdn-topology:qkd_network
+POST /restconf/operations/etsi-qkd-sdn-connectivity:create-service-link-id-for-app
+\end{lstlisting}
+
+\paragraph{Security (§7).}
+The controller has a central view of the network and passes a subset of it
+to the orchestrator; protection measures for the interface (authentication,
+channel encryption, e.g.\ TLS under RESTCONF) are left to implementations.
+The fundamental principle, inherited from GS~QKD~015, is that
+\textbf{QKD-derived keys never pass through either the controller or the
+orchestrator}: the YANG modules contain only key rates and the KME address.
+A compromised orchestrator can therefore cause service disruption (wrong
+paths, exhausted resources, denial of service) but cannot read keys. The
+standard recommends careful design, installation and personalisation
+procedures to mitigate malicious requests and attacks on control channels.

@@ -1,0 +1,46 @@
+\documentclass[11pt,a4paper]{article}
+\input{preamble}
+
+\title{\textbf{SDN Orchestration of Multi-Domain QKD Networks:\\
+       the ETSI GS QKD 018 Interface}}
+\author{Diego Carro}
+\author{Bucci Felice Elia}
+\affil{Cybersecurity course, Politecnico di Torino\\Quantum Engineering}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\input{abstract/abstract}
+
+\clearpage
+\thispagestyle{empty}
+\null
+\clearpage
+
+\tableofcontents
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{\listfigurename}
+\listoffigures
+
+\clearpage
+\input{chapters/00_acronyms}
+
+\input{chapters/01_state_of_the_art}
+\input{chapters/02_introduction}
+\input{chapters/03_qkd002}
+\input{chapters/04_qkd015}
+\input{chapters/05_qkd018}
+\input{chapters/06_qkd018_workflow}
+\input{chapters/07_qkd018_yang}
+\input{chapters/08_actn}
+\input{chapters/08b_orchestrator_comparison}
+\input{chapters/09_real_deployments}
+\input{chapters/10_conclusions}
+
+\clearpage
+\printbibliography[heading=bibintoc,title={References}]
+
+\end{document}
